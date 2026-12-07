@@ -263,11 +263,12 @@ struct LiveHomeClientTests {
     }
 
     // MARK: - 홈 카드 정보 (Specs/2026-12-07-home-card-info.md HC1~HC3)
+    // 키는 서버 feat/455 기준 (genres·nextEpisode·averageRating 숫자). status 는 서버에 아직 없어 가정한 키
 
     private static let cardFields =
-        #""genres":["로맨스","미스터리","마법소녀","판타지"],"status":"방영 중","episode":3,"averageRating":"2.3""#
+        #""genres":["로맨스","미스터리","마법소녀","판타지"],"status":"RELEASING","nextEpisode":3,"averageRating":2.3"#
 
-    @Test("HC1. 실시간 인기: 장르·방영 상태·회차·평점을 그대로 담는다")
+    @Test("HC1. 실시간 인기: 장르·방영 상태·회차(nextEpisode)·평점을 그대로 담는다")
     func trendingCardFields() async throws {
         let stub = ClientStub(
             .json(
@@ -278,8 +279,8 @@ struct LiveHomeClientTests {
             try await LiveHomeClient(client: stub.client).trending() == [
                 TrendingAnime(
                     animeId: 1, title: "A", coverImageUrl: nil, rank: 1,
-                    genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "방영 중", episode: 3,
-                    averageRating: "2.3")
+                    genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "RELEASING", episode: 3,
+                    averageRating: 2.3)
             ])
     }
 
@@ -287,8 +288,8 @@ struct LiveHomeClientTests {
     func homeAnimeCardFields() async throws {
         let expected = HomeAnime(
             animeId: 2, title: "B", coverImageUrl: "u",
-            genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "방영 중", episode: 3,
-            averageRating: "2.3")
+            genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "RELEASING", episode: 3,
+            averageRating: 2.3)
         let item = #"{"animeId":2,"title":"B","coverImageUrl":"u","# + Self.cardFields + "}"
 
         let page = ClientStub(

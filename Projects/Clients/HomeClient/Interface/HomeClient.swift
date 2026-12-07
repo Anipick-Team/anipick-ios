@@ -7,16 +7,16 @@ public struct HomeAnime: Hashable, Sendable {
     public let coverImageUrl: String?
     /// 장르 (서버 순서). 홈 카드는 앞 3개만 쓴다
     public let genres: [String]?
-    /// 방영 상태 (서버 값 그대로 — "방영 중"·"RELEASING" 등)
+    /// 방영 상태 (서버 값 그대로 — "RELEASING"·"방영 중" 등). 2026-12 서버(feat/455)는 아직 보내지 않는다
     public let status: String?
-    /// 회차 (방영중이면 현재 회차, 방영종료면 총 회차 — 서버가 계산)
+    /// 회차. 서버 `nextEpisode` 를 그대로 담는다 (계산하지 않는다)
     public let episode: Int?
-    /// 애니픽 평점 (서버 문자열 그대로)
-    public let averageRating: String?
+    /// 애니픽 평점 (서버 숫자)
+    public let averageRating: Double?
 
     public init(
         animeId: Int?, title: String?, coverImageUrl: String?, genres: [String]? = nil,
-        status: String? = nil, episode: Int? = nil, averageRating: String? = nil
+        status: String? = nil, episode: Int? = nil, averageRating: Double? = nil
     ) {
         self.animeId = animeId
         self.title = title
@@ -148,12 +148,12 @@ public struct TrendingAnime: Hashable, Sendable {
     public let genres: [String]?
     public let status: String?
     public let episode: Int?
-    public let averageRating: String?
+    public let averageRating: Double?
 
     public init(
         animeId: Int?, title: String?, coverImageUrl: String?, rank: Int?,
         genres: [String]? = nil, status: String? = nil, episode: Int? = nil,
-        averageRating: String? = nil
+        averageRating: Double? = nil
     ) {
         self.animeId = animeId
         self.title = title

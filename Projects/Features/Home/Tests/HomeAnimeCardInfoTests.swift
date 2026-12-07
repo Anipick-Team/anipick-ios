@@ -8,7 +8,7 @@ import Testing
 struct HomeAnimeCardInfoTests {
     private func info(
         genres: [String]? = nil, status: String? = nil, episode: Int? = nil,
-        rating: String? = nil
+        rating: Double? = nil
     ) -> HomeAnimeCardInfo {
         return HomeAnimeCardInfo(
             genres: genres, status: status, episode: episode, averageRating: rating)
@@ -92,20 +92,20 @@ struct HomeAnimeCardInfoTests {
 
     // MARK: - 평점
 
-    @Test("CI3. 평점은 서버 문자열 그대로, 없으면 -")
+    @Test("CI3. 평점은 소수 첫째 자리, 없으면 -")
     func rating() {
-        #expect(info(rating: "2.3").ratingText == "2.3")
+        #expect(info(rating: 2.3).ratingText == "2.3")
         #expect(info(rating: nil).ratingText == "-")
     }
 
-    @Test("D9. 빈 문자열·공백 평점은 -", arguments: ["", "  "])
-    func ratingBlank(rating: String) {
-        #expect(info(rating: rating).ratingText == "-")
+    @Test("D9. 정수·긴 소수도 소수 첫째 자리", arguments: [(4, "4.0"), (3.66, "3.7"), (4.04, "4.0")])
+    func ratingRounded(rating: Double, text: String) {
+        #expect(info(rating: rating).ratingText == text)
     }
 
     @Test("D10. 0.0 은 그대로 (평가 없음 판단은 서버 몫)")
     func ratingZero() {
-        #expect(info(rating: "0.0").ratingText == "0.0")
+        #expect(info(rating: 0).ratingText == "0.0")
     }
 
     // MARK: - 모델에서 만들기
@@ -113,16 +113,16 @@ struct HomeAnimeCardInfoTests {
     @Test("HomeAnime·TrendingAnime 에서 같은 값을 읽는다")
     func fromModels() {
         let expected = HomeAnimeCardInfo(
-            genres: ["액션"], status: "방영 중", episode: 3, averageRating: "4.1")
+            genres: ["액션"], status: "방영 중", episode: 3, averageRating: 4.1)
         #expect(
             HomeAnimeCardInfo(
                 HomeAnime(
                     animeId: 1, title: nil, coverImageUrl: nil, genres: ["액션"], status: "방영 중",
-                    episode: 3, averageRating: "4.1")) == expected)
+                    episode: 3, averageRating: 4.1)) == expected)
         #expect(
             HomeAnimeCardInfo(
                 TrendingAnime(
                     animeId: 1, title: nil, coverImageUrl: nil, rank: 1, genres: ["액션"],
-                    status: "방영 중", episode: 3, averageRating: "4.1")) == expected)
+                    status: "방영 중", episode: 3, averageRating: 4.1)) == expected)
     }
 }

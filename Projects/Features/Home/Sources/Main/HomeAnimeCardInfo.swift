@@ -6,10 +6,10 @@ struct HomeAnimeCardInfo: Equatable {
     let genres: [String]
     /// "방영중 3화"·"방영종료 32화"·"방영예정". 상태가 없으면 nil (줄을 숨긴다)
     let statusText: String?
-    /// 애니픽 평점. 없으면 "-"
+    /// 애니픽 평점 (소수 첫째 자리). 없으면 "-"
     let ratingText: String
 
-    init(genres: [String]?, status: String?, episode: Int?, averageRating: String?) {
+    init(genres: [String]?, status: String?, episode: Int?, averageRating: Double?) {
         self.genres = []
         self.statusText = nil
         self.ratingText = ""
