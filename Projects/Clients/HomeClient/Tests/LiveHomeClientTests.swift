@@ -261,4 +261,59 @@ struct LiveHomeClientTests {
         await #expect(throws: TransportError.decoding) { try await client.upcomingSeason() }
         await #expect(throws: TransportError.decoding) { try await client.homeComingSoon() }
     }
+
+    // MARK: - 홈 카드 정보 (Specs/2026-12-07-home-card-info.md HC1~HC3)
+    // 키는 서버 feat/455 기준 (genres·nextEpisode·averageRating 숫자). status 는 서버에 아직 없어 가정한 키
+
+    private static let cardFields =
+        #""genres":["로맨스","미스터리","마법소녀","판타지"],"status":"RELEASING","nextEpisode":3,"averageRating":2.3"#
+
+    @Test("HC1. 실시간 인기: 장르·방영 상태·회차(nextEpisode)·평점을 그대로 담는다")
+    func trendingCardFields() async throws {
+        let stub = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":[{"animeId":1,"title":"A","rank":1,"#
+                    + Self.cardFields + "}]}"))
+
+        #expect(
+            try await LiveHomeClient(client: stub.client).trending() == [
+                TrendingAnime(
+                    animeId: 1, title: "A", coverImageUrl: nil, rank: 1,
+                    genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "RELEASING", episode: 3,
+                    averageRating: 2.3)
+            ])
+    }
+
+    @Test("HC2. 홈 작품 칸(AnimeDTO): 취향 추천·공개 예정이 네 값을 그대로 담는다")
+    func homeAnimeCardFields() async throws {
+        let expected = HomeAnime(
+            animeId: 2, title: "B", coverImageUrl: "u",
+            genres: ["로맨스", "미스터리", "마법소녀", "판타지"], status: "RELEASING", episode: 3,
+            averageRating: 2.3)
+        let item = #"{"animeId":2,"title":"B","coverImageUrl":"u","# + Self.cardFields + "}"
+
+        let page = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"referenceAnimeTitle":"R","animes":["# + item
+                    + "]}}"))
+        #expect(
+            try await LiveHomeClient(client: page.client).homeRecommendations()?.animes == [
+                expected
+            ])
+
+        let list = ClientStub(.json(#"{"code":200,"value":"OK","result":["# + item + "]}"))
+        #expect(try await LiveHomeClient(client: list.client).homeComingSoon() == [expected])
+    }
+
+    @Test("HC3. 네 값이 없는 기존 응답도 디코딩되고 값은 nil")
+    func cardFieldsAbsent() async throws {
+        let stub = ClientStub(
+            .json(#"{"code":200,"value":"OK","result":[{"animeId":1,"title":"A","rank":1}]}"#))
+
+        let item = try #require(try await LiveHomeClient(client: stub.client).trending().first)
+        #expect(item.genres == nil)
+        #expect(item.status == nil)
+        #expect(item.episode == nil)
+        #expect(item.averageRating == nil)
+    }
 }

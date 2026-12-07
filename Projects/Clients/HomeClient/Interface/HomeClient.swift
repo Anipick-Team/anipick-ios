@@ -5,11 +5,26 @@ public struct HomeAnime: Hashable, Sendable {
     public let animeId: Int?
     public let title: String?
     public let coverImageUrl: String?
+    /// 장르 (서버 순서). 홈 카드는 앞 3개만 쓴다
+    public let genres: [String]?
+    /// 방영 상태 (서버 값 그대로 — "RELEASING"·"방영 중" 등). 2026-12 서버(feat/455)는 아직 보내지 않는다
+    public let status: String?
+    /// 회차. 서버 `nextEpisode` 를 그대로 담는다 (계산하지 않는다)
+    public let episode: Int?
+    /// 애니픽 평점 (서버 숫자)
+    public let averageRating: Double?
 
-    public init(animeId: Int?, title: String?, coverImageUrl: String?) {
+    public init(
+        animeId: Int?, title: String?, coverImageUrl: String?, genres: [String]? = nil,
+        status: String? = nil, episode: Int? = nil, averageRating: Double? = nil
+    ) {
         self.animeId = animeId
         self.title = title
         self.coverImageUrl = coverImageUrl
+        self.genres = genres
+        self.status = status
+        self.episode = episode
+        self.averageRating = averageRating
     }
 }
 
@@ -129,12 +144,25 @@ public struct TrendingAnime: Hashable, Sendable {
     public let title: String?
     public let coverImageUrl: String?
     public let rank: Int?
+    /// `HomeAnime` 의 같은 이름 필드와 같은 뜻
+    public let genres: [String]?
+    public let status: String?
+    public let episode: Int?
+    public let averageRating: Double?
 
-    public init(animeId: Int?, title: String?, coverImageUrl: String?, rank: Int?) {
+    public init(
+        animeId: Int?, title: String?, coverImageUrl: String?, rank: Int?,
+        genres: [String]? = nil, status: String? = nil, episode: Int? = nil,
+        averageRating: Double? = nil
+    ) {
         self.animeId = animeId
         self.title = title
         self.coverImageUrl = coverImageUrl
         self.rank = rank
+        self.genres = genres
+        self.status = status
+        self.episode = episode
+        self.averageRating = averageRating
     }
 }
 
