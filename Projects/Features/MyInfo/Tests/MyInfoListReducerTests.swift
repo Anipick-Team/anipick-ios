@@ -66,6 +66,26 @@ struct MyInfoListReducerTests {
         #expect(client.requests.last == .watchList(.watching, lastId: 2))
     }
 
+    @Test("W9. 커서가 없거나 빈 페이지를 받으면 받은 작품은 붙이고 더 받지 않는다", arguments: [[3], []])
+    func stopsAtEnd(ids: [Int]) async {
+        let client = MockMyInfoClient(animePage(ids, count: 25, lastId: ids.isEmpty ? 0 : nil))
+        let store = Store(
+            initialState: WatchListReducer.State(status: .finished),
+            reducer: WatchListReducer(status: .finished, myInfoClient: client, navigator: navigator)
+        )
+
+        await store.send(.appeared).finish()
+        #expect(await waitUntil { store.state.isEnd })
+        await store.send(.appeared).finish()
+        if let last = store.state.items.last {
+            await store.send(.itemAppeared(last)).finish()
+        }
+
+        #expect(client.requests == [.watchList(.finished, lastId: nil)])
+        #expect(store.state.items.compactMap(\.animeId) == ids)
+        #expect(store.state.count == 25)
+    }
+
     @Test("W8. 실패하면 아무것도 바꾸지 않는다")
     func failureChangesNothing() async {
         let client = MockMyInfoClient(.init(animePage: .failure(.offline)))

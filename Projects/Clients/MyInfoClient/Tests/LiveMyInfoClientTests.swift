@@ -58,6 +58,26 @@ struct LiveMyInfoClientTests {
         #expect(page == MyPage(count: 0, items: [], lastId: 0))
     }
 
+    @Test(
+        "L1. 커서 없이 오는 마지막 페이지도 작품을 살린다",
+        arguments: [#""cursor":null"#, #""cursor":{"lastId":null}"#, #""x":0"#])
+    func watchListLastPage(cursor: String) async throws {
+        let stub = ClientStub(
+            .json(
+                #"{"code":200,"value":"SUCCESS","result":{"count":25,\#(cursor),"animes":[{"animeId":1,"title":"A","coverImageUrl":"u","myRating":null}]}}"#
+            ))
+
+        let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
+            .watchList(.finished, lastId: 9)
+
+        #expect(
+            page
+                == MyPage(
+                    count: 25,
+                    items: [MyAnime(animeId: 1, title: "A", coverImageUrl: "u", myRating: nil)],
+                    lastId: nil))
+    }
+
     @Test("L4. 좋아요한 작품: api/mypage/animes/like, size=20, 커서가 없어도 된다")
     func likedAnimes() async throws {
         let stub = ClientStub(

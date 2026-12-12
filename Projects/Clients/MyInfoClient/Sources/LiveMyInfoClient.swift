@@ -94,7 +94,7 @@ public struct LiveMyInfoClient: MyInfoClient {
         return MyPage(
             count: result.count,
             items: (result.animes ?? []).map(\.anime),
-            lastId: result.cursor.lastId
+            lastId: result.cursor?.lastId
         )
     }
 
@@ -214,14 +214,15 @@ struct PersonDTO: Decodable, Sendable {
     }
 }
 
-/// 레거시 `ToWatchListResult`: 커서는 반드시 온다
+/// 레거시 `ToWatchListResult`는 커서를 필수로 받아, 커서 없이 오는 마지막 페이지를 통째로 버렸다.
+/// 커서가 없어도 받은 작품은 살린다
 struct WatchListResult: Decodable, Sendable {
     struct Cursor: Decodable, Sendable {
-        let lastId: Int
+        let lastId: Int?
     }
 
     let count: Int
-    let cursor: Cursor
+    let cursor: Cursor?
     let animes: [AnimeDTO]?
 }
 
