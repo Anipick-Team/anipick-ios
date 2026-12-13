@@ -47,9 +47,17 @@ let project = Project(
             ],
             entitlements: .file(path: "AniPick/AniPick.entitlements"),
             scripts: [
-                // Crashlytics dSYM 업로드. 스크립트 샌드박싱이 켜져 있어 읽는 파일을 입력으로 선언한다
+                // Crashlytics dSYM 업로드. 스크립트 샌드박싱이 켜져 있어 읽는 파일을 입력으로 선언한다.
+                // GoogleService-Info.plist는 커밋하지 않는다(.gitignore). plist가 없는 빌드(CI, plist를 받지 않은
+                // 클론)는 올릴 Firebase 앱이 없으니 업로드만 건너뛴다. plist가 있으면 Debug·Release 모두 지금처럼 올린다
                 .post(
-                    script: "\"${SRCROOT}/Tuist/.build/checkouts/firebase-ios-sdk/Crashlytics/run\"",
+                    script: """
+                    if [ ! -f "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist" ]; then
+                      echo "warning: GoogleService-Info.plist가 없어 Crashlytics dSYM 업로드를 건너뜁니다"
+                      exit 0
+                    fi
+                    "${SRCROOT}/Tuist/.build/checkouts/firebase-ios-sdk/Crashlytics/run"
+                    """,
                     name: "Upload dSYM to Crashlytics",
                     inputPaths: [
                         "$(SRCROOT)/Tuist/.build/checkouts/firebase-ios-sdk/Crashlytics/run",
