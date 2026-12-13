@@ -252,7 +252,9 @@ public struct CommunityFeedPost: Identifiable, Equatable, Sendable {
     public let post: CommunityPost
     public let viewCount: Int
 
-    public var id: Int { post.id }
+    public var id: Int {
+        return post.id
+    }
 
     public init(seriesId: Int, seriesTitle: String?, post: CommunityPost, viewCount: Int) {
         self.seriesId = seriesId
