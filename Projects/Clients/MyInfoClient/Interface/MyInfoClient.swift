@@ -43,11 +43,14 @@ public struct MyPage<Item: Hashable & Sendable>: Equatable, Sendable {
     public let items: [Item]
     /// 다음 페이지 커서. 서버가 비워 보낼 수 있다
     public let lastId: Int?
+    /// `lastId`와 짝인 정렬 기준 값. 다 본 애니는 다음 페이지에 함께 돌려보내야 한다
+    public let lastValue: String?
 
-    public init(count: Int, items: [Item], lastId: Int?) {
+    public init(count: Int, items: [Item], lastId: Int?, lastValue: String? = nil) {
         self.count = count
         self.items = items
         self.lastId = lastId
+        self.lastValue = lastValue
     }
 }
 
@@ -210,10 +213,12 @@ public struct MyProfile: Equatable, Sendable {
 
 /// 마이페이지 목록 (레거시 `MyInfoAPI`)
 public protocol MyInfoClient: Sendable {
-    /// 20개씩
-    func watchList(_ status: WatchStatus, lastId: Int?) async throws(TransportError) -> MyPage<
-        MyAnime
-    >
+    /// 20개씩. 다음 페이지는 직전 페이지의 `lastId`·`lastValue`를 그대로 넘긴다
+    func watchList(
+        _ status: WatchStatus,
+        lastId: Int?,
+        lastValue: String?
+    ) async throws(TransportError) -> MyPage<MyAnime>
     /// 20개씩
     func likedAnimes(lastId: Int?) async throws(TransportError) -> MyPage<MyAnime>
     /// 30개씩
