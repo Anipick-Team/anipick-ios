@@ -87,14 +87,18 @@ public struct LiveMyInfoClient: MyInfoClient {
 
     public func watchList(
         _ status: WatchStatus,
-        lastId: Int?
+        lastId: Int?,
+        lastValue: String?
     ) async throws(TransportError) -> MyPage<MyAnime> {
-        let result = try await client.send(Self.watchListEndpoint(status, lastId: lastId))
-            .requireResult()
+        let result = try await client.send(
+            Self.watchListEndpoint(status, lastId: lastId, lastValue: lastValue)
+        )
+        .requireResult()
         return MyPage(
             count: result.count,
             items: (result.animes ?? []).map(\.anime),
-            lastId: result.cursor.lastId
+            lastId: result.cursor?.lastId,
+            lastValue: result.cursor?.lastValue
         )
     }
 
@@ -152,9 +156,13 @@ public struct LiveMyInfoClient: MyInfoClient {
         )
     }
 
-    /// 레거시 경로: 상태마다 다른 경로에 같은 `status`를 함께 보낸다
-    static func watchListEndpoint(_ status: WatchStatus, lastId: Int?) -> Endpoint<WatchListResult>
-    {
+    /// 레거시 경로: 상태마다 다른 경로에 같은 `status`를 함께 보낸다.
+    /// 다 본 애니는 `lastId`만 보내면 서버가 400으로 거부한다 — 커서의 `lastValue`를 함께 돌려보낸다
+    static func watchListEndpoint(
+        _ status: WatchStatus,
+        lastId: Int?,
+        lastValue: String?
+    ) -> Endpoint<WatchListResult> {
         let path: String
         switch status {
         case .watchList:
@@ -165,7 +173,12 @@ public struct LiveMyInfoClient: MyInfoClient {
             path = "api/mypage/animes/finished"
         }
         return endpoint(
-            path, ["status": status.rawValue, "lastId": lastId.map(String.init), "size": "20"])
+            path,
+            [
+                "status": status.rawValue, "lastId": lastId.map(String.init),
+                "lastValue": lastValue, "size": "20",
+            ]
+        )
     }
 
     static func likedAnimesEndpoint(lastId: Int?) -> Endpoint<LikedAnimesResult> {
@@ -214,14 +227,16 @@ struct PersonDTO: Decodable, Sendable {
     }
 }
 
-/// 레거시 `ToWatchListResult`: 커서는 반드시 온다
+/// 레거시 `ToWatchListResult`는 커서를 필수로 받아, 커서 없이 오는 마지막 페이지를 통째로 버렸다.
+/// 커서가 없어도 받은 작품은 살린다
 struct WatchListResult: Decodable, Sendable {
     struct Cursor: Decodable, Sendable {
-        let lastId: Int
+        let lastId: Int?
+        let lastValue: String?
     }
 
     let count: Int
-    let cursor: Cursor
+    let cursor: Cursor?
     let animes: [AnimeDTO]?
 }
 

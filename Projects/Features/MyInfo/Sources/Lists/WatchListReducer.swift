@@ -14,6 +14,10 @@ struct WatchListReducer: Reducer {
         var count = 0
         var items: [MyAnime] = []
         var lastId: Int?
+        /// `lastId`와 짝인 커서 값. 다 본 애니는 둘을 함께 보내야 다음 페이지를 받는다
+        var lastValue: String?
+        /// 더 받을 페이지가 없다 (커서가 없거나 빈 페이지를 받았다)
+        var isEnd = false
 
         var title: String {
             switch status {
@@ -50,19 +54,28 @@ struct WatchListReducer: Reducer {
         switch intent {
         case .appeared:
             // 보일 때마다 지금 커서로 다음 페이지를 받는다 — 상세에서 돌아와도 (W3)
-            return fetch(lastId: state.lastId)
+            guard !state.isEnd else {
+                return .none
+            }
+            return fetch(lastId: state.lastId, lastValue: state.lastValue)
 
         case .itemAppeared(let item):
             // 받는 중인지 보지 않는다 (W4)
-            guard item.animeId == state.items.last?.animeId else {
+            guard !state.isEnd, item.animeId == state.items.last?.animeId else {
                 return .none
             }
-            return fetch(lastId: state.lastId)
+            return fetch(lastId: state.lastId, lastValue: state.lastValue)
 
         case .pageLoaded(let page):
             state.count = page.count
             state.items.append(contentsOf: page.items)
-            state.lastId = page.lastId
+            // 커서 없이 다시 받으면 첫 페이지가 중복으로 붙는다 (W9)
+            if let lastId = page.lastId, !page.items.isEmpty {
+                state.lastId = lastId
+                state.lastValue = page.lastValue
+            } else {
+                state.isEnd = true
+            }
             return .none
 
         case .itemTapped(let item):
@@ -79,9 +92,12 @@ struct WatchListReducer: Reducer {
         }
     }
 
-    private func fetch(lastId: Int?) -> Effect<Intent> {
+    private func fetch(lastId: Int?, lastValue: String?) -> Effect<Intent> {
         return .run { [myInfoClient, status] in
-            guard let page = try? await myInfoClient.watchList(status, lastId: lastId) else {
+            guard
+                let page = try? await myInfoClient.watchList(
+                    status, lastId: lastId, lastValue: lastValue)
+            else {
                 return nil
             }
             return .pageLoaded(page)
