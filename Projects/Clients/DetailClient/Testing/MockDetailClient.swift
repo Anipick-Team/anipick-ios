@@ -241,7 +241,9 @@ extension PersonWork {
 extension AnimeInfo {
     /// 테스트·Example용
     public static func sample(
-        _ id: Int, title: String? = "원피스", isLiked: Bool = false, watchStatus: String? = nil
+        _ id: Int, title: String? = "원피스", isLiked: Bool = false, watchStatus: String? = nil,
+        yearSeasonRanking: AnimeInfo.YearSeasonRanking? = nil,
+        socialIndicator: AnimeInfo.SocialIndicator? = nil
     )
         -> AnimeInfo
     {
@@ -250,6 +252,7 @@ extension AnimeInfo {
             averageRating: "4.5", isLiked: isLiked, watchStatus: watchStatus, type: "TVA",
             reviewCount: 12,
             genres: ["액션", "모험"], episode: 24, airDate: "2025년 3분기", status: "방영 중", age: "15세",
-            studios: [AnimeInfo.Studio(studioId: 3, name: "MAPPA")])
+            studios: [AnimeInfo.Studio(studioId: 3, name: "MAPPA")],
+            yearSeasonRanking: yearSeasonRanking, socialIndicator: socialIndicator)
     }
 }

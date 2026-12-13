@@ -79,8 +79,12 @@ public struct ExploreBuilder: ExploreBuilding {
                 communityClient: dependencies.communityClient,
                 navigator: dependencies.navigator
             )
+            let feedReducer = CommunityFeedReducer(
+                communityClient: dependencies.communityClient, navigator: dependencies.navigator)
             return AnyView(
-                CommunityBoardsView(state: CommunityBoardsReducer.State(), reducer: reducer))
+                CommunityBoardsView(
+                    state: CommunityBoardsReducer.State(), reducer: reducer,
+                    feedReducer: feedReducer))
         case .communityWrite(let seriesId, _):
             return makeWrite(CommunityWriteReducer.State(seriesId: seriesId))
         case .communityEdit(

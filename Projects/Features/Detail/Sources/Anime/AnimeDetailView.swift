@@ -319,6 +319,13 @@ struct AnimeDetailView: View {
                     .padding(.leading, 8)
                     .lineLimit(1)
                     .fixedSize()
+
+                if let ranking = AnimeHeaderText.ranking(info.yearSeasonRanking) {
+                    emphasized(ranking, emphasisColor: .point)
+                        .textStyle(size: 14, color: .gray8)
+                        .padding(.leading, 12)
+                        .lineLimit(1)
+                }
             }
 
             Spacer().frame(height: 32)
@@ -329,6 +336,12 @@ struct AnimeDetailView: View {
                 watchButton(.finished)
             }
             .frame(maxWidth: .infinity)
+
+            if let social = AnimeHeaderText.social(info.socialIndicator) {
+                emphasized(social, emphasisColor: .anipickPrimary)
+                    .textStyle(size: 16, color: .anipickBlack, weight: .medium)
+                    .padding(.top, 16)
+            }
 
             Spacer().frame(height: 23)
 
@@ -354,6 +367,12 @@ struct AnimeDetailView: View {
 
             Spacer().frame(height: 30)
         }
+    }
+
+    /// 가운데 숫자만 강조색으로 그린 한 줄 (랭킹·소셜 지표)
+    private func emphasized(_ parts: AnimeHeaderText.Parts, emphasisColor: Color) -> Text {
+        let emphasis = Text(parts.emphasis).foregroundStyle(emphasisColor)
+        return Text("\(parts.leading)\(emphasis)\(parts.trailing)")
     }
 
     private func likeButton() -> some View {
