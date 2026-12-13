@@ -134,13 +134,15 @@ struct AppDIContainer {
             navigator: navigator,
             ratedReviewsReloadNotification: .reloadRatedAnime,
             openURL: { UIApplication.shared.open($0) },
-            // 프로필 사진은 id(주소)가 그대로라 캐시에 남은 예전 사진을 지운다
-            profileImageChanged: { imageId in
-                await protectedImageLoader.removeCachedImages(
-                    for: URL(string: "\(NetworkManager.baseUrl)api/image/\(imageId)")!)
-            }
+            profileImageChanged: removeCachedProfileImage
         )
     )
+
+    /// 프로필 사진은 올려도 id(주소)가 그대로라, 캐시에 남은 예전 사진을 지운다
+    static func removeCachedProfileImage(_ imageId: Int) async {
+        let url = URL(string: "\(NetworkManager.baseUrl)api/image/\(imageId)")!
+        await protectedImageLoader.removeCachedImages(for: url)
+    }
 
     /// 인증이 필요한 이미지(커뮤니티 첨부·프로필 사진)에 토큰을 붙여 받는다 (레거시 CommunityRemoteImage)
     /// 서버가 `no-cache`만 보내고 프로필 사진은 같은 주소로 바뀌므로, 디스크에는 하루만 둔다.
