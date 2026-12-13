@@ -149,6 +149,36 @@ public struct AnimeInfo: Equatable, Sendable {
         }
     }
 
+    /// 연도·분기 인기 순위 (예: 2025년 3분기 4위). 서버가 랭킹 제외 대상이면 키를 빼고 보낸다
+    public struct YearSeasonRanking: Hashable, Sendable {
+        public let year: Int
+        /// 1~4 분기
+        public let season: Int
+        public let rank: Int
+
+        public init(year: Int, season: Int, rank: Int) {
+            self.year = year
+            self.season = season
+            self.rank = rank
+        }
+    }
+
+    /// 소셜 지표 (방영 상태에 따라 "N명이 보는 중" 같은 시청 상태 수). 서버가 미노출로 판정하면 nil
+    public struct SocialIndicator: Hashable, Sendable {
+        /// 노출 단계. NOT_YET_RELEASED·SEASON_START·RELEASING·FINISHED
+        public let phase: String
+        /// 집계 기준. WANT_TO_WATCH(볼 애니)·WATCHING(보는 중)·COMPLETED(다 본 애니)
+        public let metric: String
+        /// 서버 기준 5 이상만 내려온다
+        public let count: Int
+
+        public init(phase: String, metric: String, count: Int) {
+            self.phase = phase
+            self.metric = metric
+            self.count = count
+        }
+    }
+
     public let animeId: Int
     public let title: String?
     public let coverImageUrl: String?
@@ -166,6 +196,10 @@ public struct AnimeInfo: Equatable, Sendable {
     public let status: String?
     public let age: String?
     public let studios: [Studio]?
+    public let yearSeasonRanking: YearSeasonRanking?
+    /// 방영 상태 원문 (NOT_YET_RELEASED·RELEASING·FINISHED·CANCELLED·HIATUS). 한글 표기는 status
+    public let airingStatus: String?
+    public let socialIndicator: SocialIndicator?
 
     public init(
         animeId: Int, title: String?, coverImageUrl: String?, bannerImageUrl: String?,
@@ -173,7 +207,8 @@ public struct AnimeInfo: Equatable, Sendable {
         averageRating: String?, isLiked: Bool?, watchStatus: String?, type: String?,
         reviewCount: Int?,
         genres: [String]?, episode: Int?, airDate: String?, status: String?, age: String?,
-        studios: [Studio]?
+        studios: [Studio]?, yearSeasonRanking: YearSeasonRanking? = nil,
+        airingStatus: String? = nil, socialIndicator: SocialIndicator? = nil
     ) {
         self.animeId = animeId
         self.title = title
@@ -191,6 +226,9 @@ public struct AnimeInfo: Equatable, Sendable {
         self.status = status
         self.age = age
         self.studios = studios
+        self.yearSeasonRanking = yearSeasonRanking
+        self.airingStatus = airingStatus
+        self.socialIndicator = socialIndicator
     }
 }
 
@@ -209,7 +247,8 @@ public protocol DetailClient: Sendable {
     func person(id: Int, lastId: Int?) async throws(TransportError) -> PersonPage
     /// 인물 좋아요 (`POST`·`DELETE api/persons/{id}/like`). 응답은 보지 않는다
     func setPersonLike(id: Int, liked: Bool) async throws(TransportError)
-    /// 애니 상세 (`GET api/animes/{id}/detail/info`). 결과가 없으면 `.decoding`
+    /// 애니 상세 (`GET api/animes/{id}/detail/info`). 결과가 없으면 `.decoding`.
+    /// 연도·분기 순위와 소셜 지표는 값이 하나라도 비면 nil
     func animeInfo(id: Int) async throws(TransportError) -> AnimeInfo
     /// 상세의 캐스트 (`GET api/animes/{id}/detail/actor`)
     func detailCast(animeId: Int) async throws(TransportError) -> [CastMember]

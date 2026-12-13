@@ -102,7 +102,28 @@ public struct LiveDetailClient: DetailClient {
             watchStatus: dto.watchStatus, type: dto.type, reviewCount: dto.reviewCount,
             genres: dto.genres?.map(\.name),
             episode: dto.episode, airDate: dto.airDate, status: dto.status, age: dto.age,
-            studios: dto.studios?.map { AnimeInfo.Studio(studioId: $0.studioId, name: $0.name) })
+            studios: dto.studios?.map { AnimeInfo.Studio(studioId: $0.studioId, name: $0.name) },
+            yearSeasonRanking: dto.yearSeasonRanking.flatMap { ranking in
+                guard let year = ranking.year, let season = ranking.season,
+                    let rank = ranking.rank
+                else {
+                    return nil
+                }
+                return AnimeInfo.YearSeasonRanking(year: year, season: season, rank: rank)
+            },
+            airingStatus: dto.airingStatus,
+            socialIndicator: Self.socialIndicator(
+                phase: dto.socialPhase, metric: dto.metric, count: dto.count))
+    }
+
+    /// 서버는 미노출이면 세 값을 모두 null로 보낸다. 하나라도 비면 미노출로 본다
+    static func socialIndicator(phase: String?, metric: String?, count: Int?)
+        -> AnimeInfo.SocialIndicator?
+    {
+        guard let phase, let metric, let count else {
+            return nil
+        }
+        return AnimeInfo.SocialIndicator(phase: phase, metric: metric, count: count)
     }
 
     public func detailCast(animeId: Int) async throws(TransportError) -> [CastMember] {
@@ -295,6 +316,12 @@ struct InfoResult: Decodable, Sendable {
         let name: String?
     }
 
+    struct YearSeasonRanking: Decodable, Sendable {
+        let year: Int?
+        let season: Int?
+        let rank: Int?
+    }
+
     let animeId: Int
     let title: String?
     let coverImageUrl: String?
@@ -311,4 +338,9 @@ struct InfoResult: Decodable, Sendable {
     let status: String?
     let age: String?
     let studios: [Studio]?
+    let yearSeasonRanking: YearSeasonRanking?
+    let airingStatus: String?
+    let socialPhase: String?
+    let metric: String?
+    let count: Int?
 }
