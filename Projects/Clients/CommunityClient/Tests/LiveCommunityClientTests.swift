@@ -401,7 +401,8 @@ extension Endpoint {
                 == LoungePage(
                     count: 25,
                     series: [
-                        LoungeSeries(seriesId: 7, title: "A", coverImageUrl: "https://c", episode: 3),
+                        LoungeSeries(
+                            seriesId: 7, title: "A", coverImageUrl: "https://c", episode: 3),
                         LoungeSeries(seriesId: 8, title: nil, coverImageUrl: nil, episode: nil),
                     ],
                     lastId: 7))
