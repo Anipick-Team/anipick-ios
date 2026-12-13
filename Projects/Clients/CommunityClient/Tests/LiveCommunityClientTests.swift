@@ -356,11 +356,12 @@ extension Endpoint {
         _ = try await client.feed(.watching, lastValue: "15", lastId: nil)
         _ = try await client.feed(.all, lastValue: nil, lastId: 3)
 
-        #expect(stub.requests.map { $0.url?.path() ?? "" }
-            == [
-                "/api/community/feed/popular", "/api/community/feed/watching",
-                "/api/community/feed/all",
-            ])
+        #expect(
+            stub.requests.map { $0.url?.path() ?? "" }
+                == [
+                    "/api/community/feed/popular", "/api/community/feed/watching",
+                    "/api/community/feed/all",
+                ])
         #expect(query(stub.requests[0]) == ["lastValue": "15", "lastId": "11", "size": "20"])
         #expect(query(stub.requests[1]) == ["size": "20"])
         #expect(query(stub.requests[2]) == ["lastId": "3", "size": "20"])
