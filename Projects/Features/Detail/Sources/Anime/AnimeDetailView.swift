@@ -182,7 +182,7 @@ struct AnimeDetailView: View {
         return ZStack(alignment: .top) {
             if let bannerURL = state.bannerURL {
                 ZStack {
-                    AsyncImage(url: bannerURL) { phase in
+                    CachedAsyncImage(url: bannerURL) { phase in
                         switch phase {
                         case .success(let image):
                             image
@@ -254,7 +254,7 @@ struct AnimeDetailView: View {
     }
 
     private func cover(_ url: String) -> some View {
-        return AsyncImage(url: URL(string: url)) { phase in
+        return CachedAsyncImage(url: URL(string: url)) { phase in
             switch phase {
             case .success(let image):
                 image

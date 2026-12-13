@@ -129,6 +129,22 @@ struct MyInfoMainReducerTests {
         #expect(client.requests.first == .upload(bytes: 3))
     }
 
+    @Test("사진을 올리면 받은 이미지 id로 캐시 지우기를 부른다. 실패하면 부르지 않는다", arguments: [true, false])
+    func uploadClearsCachedProfileImage(succeeds: Bool) async {
+        let client = MockMyInfoClient(.init(upload: succeeds ? .success(7) : .failure(.offline)))
+        let changed = OSAllocatedUnfairLock(initialState: [Int]())
+        let store = Store(
+            initialState: MyInfoMainReducer.State(),
+            reducer: MyInfoMainReducer(
+                myInfoClient: client, navigator: navigator, openURL: { _ in },
+                profileImageChanged: { id in changed.withLock { $0.append(id) } })
+        )
+
+        await store.send(.imagePicked(Data([1, 2, 3]))).finish()
+
+        #expect(changed.withLock { $0 } == (succeeds ? [7] : []))
+    }
+
     @Test("MM8. 사진 선택을 취소하면 닫고 정보를 다시 받는다. 닫혀 있을 때 닫기 신호는 무시한다")
     func cancelPicker() async {
         let (store, client) = makeStore(.init())

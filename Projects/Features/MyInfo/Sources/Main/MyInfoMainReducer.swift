@@ -17,6 +17,8 @@ struct MyInfoMainReducer: Reducer {
     let myInfoClient: any MyInfoClient
     let navigator: any Navigator
     let openURL: @MainActor @Sendable (URL) -> Void
+    /// 프로필 사진을 올린 뒤 그 이미지 id로 부른다. 주소가 같아 남아 있는 이미지 캐시를 지운다
+    var profileImageChanged: @Sendable (Int) async -> Void = { _ in }
 
     struct State: Equatable {
         var watchListCount = 0
@@ -107,8 +109,10 @@ struct MyInfoMainReducer: Reducer {
 
         case .imagePicked(let jpeg):
             // 올리는 동안 선택 창은 열린 채로 둔다. 결과와 무관하게 끝나면 닫는다 (MM7)
-            return .run { [myInfoClient] in
-                _ = try? await myInfoClient.uploadProfileImage(jpeg: jpeg)
+            return .run { [myInfoClient, profileImageChanged] in
+                if let imageId = try? await myInfoClient.uploadProfileImage(jpeg: jpeg) {
+                    await profileImageChanged(imageId)
+                }
                 return .uploadFinished
             }
 

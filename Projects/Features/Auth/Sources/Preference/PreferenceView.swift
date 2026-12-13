@@ -251,7 +251,7 @@ struct PreferenceView: View {
                         HStack(spacing: 0) {
                             ZStack(alignment: .topLeading) {
                                 if let url = anime.coverImageUrl {
-                                    AsyncImage(url: URL(string: url)) { phase in
+                                    CachedAsyncImage(url: URL(string: url)) { phase in
                                         switch phase {
                                         case .success(let image):
                                             thumbnail(image)

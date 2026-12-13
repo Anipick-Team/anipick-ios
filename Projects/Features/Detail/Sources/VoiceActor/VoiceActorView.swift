@@ -111,7 +111,7 @@ struct VoiceActorView: View {
 
     /// 받는 중·실패·주소 없음이면 기본 썸네일 (레거시 AsyncImage 그대로)
     private func photo(_ url: String, width: CGFloat?, height: CGFloat) -> some View {
-        return AsyncImage(url: URL(string: url)) { phase in
+        return CachedAsyncImage(url: URL(string: url)) { phase in
             switch phase {
             case .success(let image):
                 sized(image, width: width, height: height)

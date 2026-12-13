@@ -6,6 +6,12 @@ nonisolated public protocol ImageLoading: Sendable {
     func image(for url: URL, maxPixelSize: Int) async throws -> UIImage
 }
 
+/// `maxPixelSize`에 넣는 값
+nonisolated public enum ImagePixelSize {
+    /// 줄이지 않고 원본 크기로 받는다. 표시 크기를 미리 알 수 없을 때 쓴다 (표지 비율로 너비가 정해지는 칸 등)
+    public static let original = Int.max
+}
+
 nonisolated public enum RemoteImageError: Error, Equatable, Sendable {
     /// HTTP 상태가 2xx가 아님
     case http(status: Int)

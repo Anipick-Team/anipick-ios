@@ -19,8 +19,8 @@ struct RatedReviewCell: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
                 if let url = review.coverImageUrl {
-                    // 표지 비율을 따라 너비가 정해지므로 RemoteImage(받은 크기를 채움) 대신 AsyncImage를 쓴다
-                    AsyncImage(url: URL(string: url)) { phase in
+                    // 표지 비율을 따라 너비가 정해지므로 RemoteImage(받은 크기를 채움) 대신 CachedAsyncImage를 쓴다
+                    CachedAsyncImage(url: URL(string: url)) { phase in
                         switch phase {
                         case .success(let image):
                             cover(image)
