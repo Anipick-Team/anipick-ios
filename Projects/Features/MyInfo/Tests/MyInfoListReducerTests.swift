@@ -12,10 +12,14 @@ import Testing
 struct MyInfoListReducerTests {
     private let navigator = RecordingNavigator()
 
-    private func animePage(_ ids: [Int], count: Int, lastId: Int?) -> MockMyInfoClient.Scenario {
+    private func animePage(
+        _ ids: [Int], count: Int, lastId: Int?, lastValue: String? = nil
+    ) -> MockMyInfoClient.Scenario {
         return .init(
             animePage: .success(
-                MyPage(count: count, items: ids.map { .sample($0) }, lastId: lastId)))
+                MyPage(
+                    count: count, items: ids.map { .sample($0) }, lastId: lastId,
+                    lastValue: lastValue)))
     }
 
     @Test("W1. 상태별 제목과 빈 화면 문구", arguments: WatchStatus.allCases)
@@ -31,9 +35,12 @@ struct MyInfoListReducerTests {
         #expect(state.emptyMessage == expected[status]?.1)
     }
 
-    @Test("W3. 보일 때마다 지금 커서로 받아 이어 붙인다 (상세에서 돌아와도)", arguments: WatchStatus.allCases)
+    @Test(
+        "W3. 보일 때마다 지금 커서(lastId·lastValue)로 받아 이어 붙인다 (상세에서 돌아와도)",
+        arguments: WatchStatus.allCases)
     func fetchesOnEveryAppear(status: WatchStatus) async {
-        let client = MockMyInfoClient(animePage([1, 2], count: 12, lastId: 2))
+        let client = MockMyInfoClient(
+            animePage([1, 2], count: 12, lastId: 2, lastValue: "2026-12-12 14:36:56"))
         let store = Store(
             initialState: WatchListReducer.State(status: status),
             reducer: WatchListReducer(status: status, myInfoClient: client, navigator: navigator)
@@ -45,13 +52,16 @@ struct MyInfoListReducerTests {
         #expect(await waitUntil { store.state.items.count == 4 })
 
         #expect(
-            client.requests == [.watchList(status, lastId: nil), .watchList(status, lastId: 2)])
+            client.requests == [
+                .watchList(status, lastId: nil, lastValue: nil),
+                .watchList(status, lastId: 2, lastValue: "2026-12-12 14:36:56"),
+            ])
         #expect(store.state.count == 12)
     }
 
     @Test("W4. 마지막 칸이 보이면 다음 페이지, 아니면 받지 않는다")
     func loadsMoreAtLastItem() async {
-        let client = MockMyInfoClient(animePage([1, 2], count: 4, lastId: 2))
+        let client = MockMyInfoClient(animePage([1, 2], count: 4, lastId: 2, lastValue: "v"))
         let store = Store(
             initialState: WatchListReducer.State(status: .watching),
             reducer: WatchListReducer(status: .watching, myInfoClient: client, navigator: navigator)
@@ -63,7 +73,7 @@ struct MyInfoListReducerTests {
         await store.send(.itemAppeared(.sample(2))).finish()
 
         #expect(await waitUntil { client.requests.count == 2 })
-        #expect(client.requests.last == .watchList(.watching, lastId: 2))
+        #expect(client.requests.last == .watchList(.watching, lastId: 2, lastValue: "v"))
     }
 
     @Test("W9. 커서가 없거나 빈 페이지를 받으면 받은 작품은 붙이고 더 받지 않는다", arguments: [[3], []])

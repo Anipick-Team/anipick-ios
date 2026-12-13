@@ -18,7 +18,7 @@ struct LiveMyInfoClientTests {
     }
 
     @Test(
-        "L1. 볼·보는 중·다 본 애니: 상태별 경로에 status·lastId·size=20을 보낸다",
+        "L1. 볼·보는 중·다 본 애니: 상태별 경로에 status·lastId·lastValue·size=20을 보낸다",
         arguments: [
             (WatchStatus.watchList, "/api/mypage/animes/watchlist"),
             (.watching, "/api/mypage/animes/watching"), (.finished, "/api/mypage/animes/finished"),
@@ -27,32 +27,36 @@ struct LiveMyInfoClientTests {
     func watchList(status: WatchStatus, path: String) async throws {
         let stub = ClientStub(
             .json(
-                #"{"code":200,"value":"SUCCESS","result":{"count":42,"cursor":{"lastId":9},"animes":[{"animeId":1,"userAnimeStatusId":3,"title":"A","coverImageUrl":"u","myRating":4.5}]}}"#
+                #"{"code":200,"value":"SUCCESS","result":{"count":42,"cursor":{"sort":"latest","lastId":9,"lastValue":"2026-12-12 14:36:56"},"animes":[{"animeId":1,"userAnimeStatusId":3,"title":"A","coverImageUrl":"u","myRating":4.5}]}}"#
             ))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(status, lastId: 7)
+            .watchList(status, lastId: 7, lastValue: "2026-12-13 01:02:03")
 
         let request = try #require(stub.requests.first)
         #expect(request.httpMethod == "GET")
         #expect(request.url?.path() == path)
-        #expect(query(request) == ["status": status.rawValue, "lastId": "7", "size": "20"])
+        #expect(
+            query(request) == [
+                "status": status.rawValue, "lastId": "7", "lastValue": "2026-12-13 01:02:03",
+                "size": "20",
+            ])
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer T")
         #expect(
             page
                 == MyPage(
                     count: 42,
                     items: [MyAnime(animeId: 1, title: "A", coverImageUrl: "u", myRating: 4.5)],
-                    lastId: 9))
+                    lastId: 9, lastValue: "2026-12-12 14:36:56"))
     }
 
-    @Test("L1. 첫 페이지는 lastId를 보내지 않는다. animes가 없으면 빈 목록")
+    @Test("L1. 첫 페이지는 lastId·lastValue를 보내지 않는다. animes가 없으면 빈 목록")
     func watchListFirstPage() async throws {
         let stub = ClientStub(
             .json(#"{"code":200,"value":"SUCCESS","result":{"count":0,"cursor":{"lastId":0}}}"#))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(.watching, lastId: nil)
+            .watchList(.watching, lastId: nil, lastValue: nil)
 
         #expect(query(try #require(stub.requests.first)) == ["status": "WATCHING", "size": "20"])
         #expect(page == MyPage(count: 0, items: [], lastId: 0))
@@ -68,7 +72,7 @@ struct LiveMyInfoClientTests {
             ))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(.finished, lastId: 9)
+            .watchList(.finished, lastId: 9, lastValue: nil)
 
         #expect(
             page
