@@ -234,6 +234,77 @@ public enum PostSaveOutcome: Equatable, Sendable {
     case rejected(message: String?)
 }
 
+/// 커뮤니티 메인 피드 탭 (`GET api/community/feed/{rawValue}`)
+public enum CommunityFeed: String, CaseIterable, Hashable, Sendable {
+    /// 전체 (최신순)
+    case all
+    /// 내가 보는 중인 애니의 게시판 글 (최신순)
+    case watching
+    /// 실시간 인기 (최근 1주 좋아요순)
+    case popular
+}
+
+/// 피드 글 한 칸. 게시판 글 칸에 어느 게시판 글인지와 조회 수를 더했다
+public struct CommunityFeedPost: Identifiable, Equatable, Sendable {
+    /// 서버가 비워 보내면 0 (게시판으로 가지 못한다)
+    public let seriesId: Int
+    public let seriesTitle: String?
+    public let post: CommunityPost
+    public let viewCount: Int
+
+    public var id: Int { post.id }
+
+    public init(seriesId: Int, seriesTitle: String?, post: CommunityPost, viewCount: Int) {
+        self.seriesId = seriesId
+        self.seriesTitle = seriesTitle
+        self.post = post
+        self.viewCount = viewCount
+    }
+}
+
+/// 피드 한 페이지. 무한 스크롤이라 전체 개수는 없다. 인기 탭만 lastValue(기간 내 좋아요 수)가 온다
+public struct CommunityFeedPage: Equatable, Sendable {
+    public let posts: [CommunityFeedPost]
+    public let lastId: Int?
+    public let lastValue: String?
+
+    public init(posts: [CommunityFeedPost], lastId: Int?, lastValue: String?) {
+        self.posts = posts
+        self.lastId = lastId
+        self.lastValue = lastValue
+    }
+}
+
+/// 오늘의 방영작 라운지 한 칸 (게시판 = 시리즈 단위)
+public struct LoungeSeries: Hashable, Sendable {
+    public let seriesId: Int
+    public let title: String?
+    public let coverImageUrl: String?
+    /// 오늘 방영 회차 (서버 편성표 기준). 없을 수 있다
+    public let episode: Int?
+
+    public init(seriesId: Int, title: String?, coverImageUrl: String?, episode: Int?) {
+        self.seriesId = seriesId
+        self.title = title
+        self.coverImageUrl = coverImageUrl
+        self.episode = episode
+    }
+}
+
+public struct LoungePage: Equatable, Sendable {
+    /// 오늘 방영작 전체 개수
+    public let count: Int
+    public let series: [LoungeSeries]
+    /// 다음 페이지 기준 seriesId. 마지막 페이지를 넘기면 nil
+    public let lastId: Int?
+
+    public init(count: Int, series: [LoungeSeries], lastId: Int?) {
+        self.count = count
+        self.series = series
+        self.lastId = lastId
+    }
+}
+
 public protocol CommunityClient: Sendable {
     /// 애니 게시판 글 목록 (`GET api/community/boards/{seriesId}/posts`, 20개씩).
     /// sort는 "latest"·"popularMonthly"·"popularWeekly"·"popularDaily"
@@ -274,4 +345,10 @@ public protocol CommunityClient: Sendable {
         async throws(TransportError)
     /// 애니의 게시판 (`GET api/community/boards/by-anime/{id}`). 결과가 없으면 nil
     func board(animeId: Int) async throws(TransportError) -> AnimeBoard?
+    /// 커뮤니티 메인 피드 (`GET api/community/feed/{all|watching|popular}`, 20개씩).
+    /// lastValue는 인기 탭에서만 보낸다 (인기 탭은 lastValue·lastId를 함께 보내야 한다)
+    func feed(_ feed: CommunityFeed, lastValue: String?, lastId: Int?)
+        async throws(TransportError) -> CommunityFeedPage
+    /// 오늘의 방영작 라운지 (`GET api/community/lounge/today`, 18개씩)
+    func todayLounge(lastId: Int?) async throws(TransportError) -> LoungePage
 }

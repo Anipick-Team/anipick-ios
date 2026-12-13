@@ -293,6 +293,130 @@ public struct LiveCommunityClient: CommunityClient {
     }
 }
 
+extension LiveCommunityClient {
+    public func feed(_ feed: CommunityFeed, lastValue: String?, lastId: Int?)
+        async throws(TransportError) -> CommunityFeedPage
+    {
+        let response = try await client.send(
+            Self.feedEndpoint(feed, lastValue: lastValue, lastId: lastId))
+        let result = response.result
+        return CommunityFeedPage(
+            posts: (result?.posts ?? []).map { feedPost($0) },
+            lastId: result?.cursor?.lastId,
+            lastValue: result?.cursor?.lastValue
+        )
+    }
+
+    static func feedEndpoint(_ feed: CommunityFeed, lastValue: String?, lastId: Int?)
+        -> Endpoint<FeedResult>
+    {
+        let parameters: [String: String?] = [
+            "lastValue": feed == .popular ? lastValue : nil,
+            "lastId": lastId.map(String.init), "size": "20",
+        ]
+        return Endpoint(
+            method: .get,
+            path: "api/community/feed/\(feed.rawValue)",
+            query: parameters.compactMapValues { $0 }.sorted { $0.key < $1.key }
+                .map { URLQueryItem(name: $0.key, value: $0.value) },
+            requiresAuth: true
+        )
+    }
+
+    /// 피드는 프로필 사진을 주소가 아니라 이미지 id로 준다
+    private func feedPost(_ dto: FeedResult.Post) -> CommunityFeedPost {
+        return CommunityFeedPost(
+            seriesId: dto.seriesId ?? 0,
+            seriesTitle: dto.seriesTitle,
+            post: CommunityPost(
+                id: dto.postId,
+                authorName: dto.nickname ?? "익명",
+                authorImageURL: dto.profileImageId.map { imageURL(id: $0) },
+                date: dto.createdAt ?? "",
+                title: dto.title ?? "",
+                content: dto.content ?? "",
+                thumbnailURL: dto.thumbnailImageId.map { imageURL(id: $0) },
+                imageCount: dto.imageCount ?? (dto.thumbnailImageId == nil ? 0 : 1),
+                likeCount: dto.likeCount ?? 0,
+                commentCount: dto.commentCount ?? 0,
+                isSpoiler: dto.isSpoiler ?? false
+            ),
+            viewCount: dto.viewCount ?? 0
+        )
+    }
+
+    public func todayLounge(lastId: Int?) async throws(TransportError) -> LoungePage {
+        let response = try await client.send(Self.loungeEndpoint(lastId: lastId))
+        let result = response.result
+        return LoungePage(
+            count: result?.count ?? 0,
+            series: (result?.series ?? []).map {
+                LoungeSeries(
+                    seriesId: $0.seriesId, title: $0.title, coverImageUrl: $0.coverImageUrl,
+                    episode: $0.episode)
+            },
+            lastId: result?.cursor?.lastId
+        )
+    }
+
+    static func loungeEndpoint(lastId: Int?) -> Endpoint<LoungeResult> {
+        let parameters: [String: String?] = ["lastId": lastId.map(String.init), "size": "18"]
+        return Endpoint(
+            method: .get,
+            path: "api/community/lounge/today",
+            query: parameters.compactMapValues { $0 }.sorted { $0.key < $1.key }
+                .map { URLQueryItem(name: $0.key, value: $0.value) },
+            requiresAuth: true
+        )
+    }
+}
+
+/// 백엔드 `FeedPageDto`
+struct FeedResult: Decodable, Sendable {
+    struct Cursor: Decodable, Sendable {
+        let lastId: Int?
+        let lastValue: String?
+    }
+
+    struct Post: Decodable, Sendable {
+        let postId: Int
+        let seriesId: Int?
+        let seriesTitle: String?
+        let nickname: String?
+        let profileImageId: Int?
+        let title: String?
+        let content: String?
+        let thumbnailImageId: Int?
+        let imageCount: Int?
+        let isSpoiler: Bool?
+        let viewCount: Int?
+        let likeCount: Int?
+        let commentCount: Int?
+        let createdAt: String?
+    }
+
+    let cursor: Cursor?
+    let posts: [Post]?
+}
+
+/// 백엔드 `LoungePageDto`
+struct LoungeResult: Decodable, Sendable {
+    struct Cursor: Decodable, Sendable {
+        let lastId: Int?
+    }
+
+    struct Series: Decodable, Sendable {
+        let seriesId: Int
+        let title: String?
+        let coverImageUrl: String?
+        let episode: Int?
+    }
+
+    let count: Int?
+    let cursor: Cursor?
+    let series: [Series]?
+}
+
 /// 레거시 `CommunityBoardPage`
 struct BoardsResult: Decodable, Sendable {
     struct Cursor: Decodable, Sendable {

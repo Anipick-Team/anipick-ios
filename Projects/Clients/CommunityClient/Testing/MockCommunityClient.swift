@@ -33,6 +33,18 @@ public final class MockCommunityClient: CommunityClient {
         }
     }
 
+    public struct FeedRequest: Equatable, Sendable {
+        public let feed: CommunityFeed
+        public let lastValue: String?
+        public let lastId: Int?
+
+        public init(feed: CommunityFeed, lastValue: String?, lastId: Int?) {
+            self.feed = feed
+            self.lastValue = lastValue
+            self.lastId = lastId
+        }
+    }
+
     /// 게시글 상세 화면의 요청 기록
     public enum DetailRequest: Hashable, Sendable {
         case detail(Int)
@@ -67,6 +79,10 @@ public final class MockCommunityClient: CommunityClient {
         var detailRequests: [DetailRequest] = []
         var board: Result<AnimeBoard?, TransportError> = .success(nil)
         var boardRequests: [Int] = []
+        var feeds: [Result<CommunityFeedPage, TransportError>] = []
+        var feedRequests: [FeedRequest] = []
+        var lounges: [Result<LoungePage, TransportError>] = []
+        var loungeRequests: [Int?] = []
     }
 
     private let state: OSAllocatedUnfairLock<State>
@@ -119,6 +135,46 @@ public final class MockCommunityClient: CommunityClient {
         }
         await pause()
         return try result.get()
+    }
+
+    public var feedRequests: [FeedRequest] {
+        return state.withLock { $0.feedRequests }
+    }
+
+    /// 피드 결과를 차례로 (다 쓰면 마지막 것을 반복, 없으면 빈 페이지)
+    public func stubFeed(_ pages: [Result<CommunityFeedPage, TransportError>]) {
+        state.withLock { $0.feeds = pages }
+    }
+
+    public func feed(_ feed: CommunityFeed, lastValue: String?, lastId: Int?)
+        async throws(TransportError) -> CommunityFeedPage
+    {
+        let result = state.withLock { state -> Result<CommunityFeedPage, TransportError>? in
+            state.feedRequests.append(FeedRequest(feed: feed, lastValue: lastValue, lastId: lastId))
+            return state.feeds.count > 1 ? state.feeds.removeFirst() : state.feeds.first
+        }
+        await pause()
+        return try (result ?? .success(CommunityFeedPage(posts: [], lastId: nil, lastValue: nil)))
+            .get()
+    }
+
+    /// 라운지 요청의 lastId 기록
+    public var loungeRequests: [Int?] {
+        return state.withLock { $0.loungeRequests }
+    }
+
+    /// 라운지 결과를 차례로 (다 쓰면 마지막 것을 반복, 없으면 빈 페이지)
+    public func stubLounge(_ pages: [Result<LoungePage, TransportError>]) {
+        state.withLock { $0.lounges = pages }
+    }
+
+    public func todayLounge(lastId: Int?) async throws(TransportError) -> LoungePage {
+        let result = state.withLock { state -> Result<LoungePage, TransportError>? in
+            state.loungeRequests.append(lastId)
+            return state.lounges.count > 1 ? state.lounges.removeFirst() : state.lounges.first
+        }
+        await pause()
+        return try (result ?? .success(LoungePage(count: 0, series: [], lastId: nil))).get()
     }
 
     public var detailRequests: [DetailRequest] {
