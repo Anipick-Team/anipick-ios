@@ -185,7 +185,7 @@ struct CommunityBoardsView: View {
     private func cell(_ item: CommunityBoardsReducer.Item) -> some View {
         return HStack(alignment: .center, spacing: 20) {
             if let urlString = item.board.coverImageUrl, let url = URL(string: urlString) {
-                AsyncImage(url: url) { phase in
+                CachedAsyncImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
                         image

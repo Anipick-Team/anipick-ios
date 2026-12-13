@@ -122,7 +122,7 @@ struct CommunityBoardView: View {
     private func animeInfoHeader() -> some View {
         return HStack(alignment: .top, spacing: 16) {
             if let urlString = state.coverImageUrl, let url = URL(string: urlString) {
-                AsyncImage(url: url) { phase in
+                CachedAsyncImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
                         image

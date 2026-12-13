@@ -19,7 +19,7 @@ struct RecentReviewCell: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
                 if let url = review.animeCoverImageUrl {
-                    AsyncImage(url: URL(string: url)) { phase in
+                    CachedAsyncImage(url: URL(string: url)) { phase in
                         switch phase {
                         case .success(let image):
                             cover(image)

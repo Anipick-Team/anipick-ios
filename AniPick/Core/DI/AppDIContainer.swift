@@ -133,12 +133,22 @@ struct AppDIContainer {
             reviewClient: LiveReviewClient(client: AppSession.httpClient),
             navigator: navigator,
             ratedReviewsReloadNotification: .reloadRatedAnime,
-            openURL: { UIApplication.shared.open($0) }
+            openURL: { UIApplication.shared.open($0) },
+            // 프로필 사진은 id(주소)가 그대로라 캐시에 남은 예전 사진을 지운다
+            profileImageChanged: { imageId in
+                await protectedImageLoader.removeCachedImages(
+                    for: URL(string: "\(NetworkManager.baseUrl)api/image/\(imageId)")!)
+            }
         )
     )
 
-    /// 인증이 필요한 이미지(커뮤니티 첨부)에 토큰을 붙여 받는다 (레거시 CommunityRemoteImage)
-    static let protectedImageLoader = RemoteImageLoader { request in
+    /// 인증이 필요한 이미지(커뮤니티 첨부·프로필 사진)에 토큰을 붙여 받는다 (레거시 CommunityRemoteImage)
+    /// 서버가 `no-cache`만 보내고 프로필 사진은 같은 주소로 바뀌므로, 디스크에는 하루만 둔다.
+    /// 내 프로필 사진을 바꾸면 `profileImageChanged`로 바로 지운다.
+    static let protectedImageLoader = RemoteImageLoader(
+        diskCache: ImageDiskCache(
+            name: "ProtectedImageData", maxAge: 24 * 60 * 60, sizeLimit: 100 * 1024 * 1024)
+    ) { request in
         var request = request
         if let token = await AppSession.shared.accessToken(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

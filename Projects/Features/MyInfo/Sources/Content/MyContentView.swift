@@ -235,7 +235,7 @@ struct MyContentView: View {
             .overlay(
                 Group {
                     if let url, let imageURL = URL(string: url) {
-                        AsyncImage(url: imageURL) { phase in
+                        CachedAsyncImage(url: imageURL) { phase in
                             if case .success(let image) = phase {
                                 image.resizable().scaledToFill()
                             } else {
