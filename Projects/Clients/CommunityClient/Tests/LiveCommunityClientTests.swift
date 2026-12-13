@@ -334,15 +334,6 @@ struct LiveCommunityClientTests {
             try await LiveCommunityClient(client: none.client, imageBaseURL: Self.imageBase).board(
                 animeId: 9) == nil)
     }
-}
-
-extension Endpoint {
-    fileprivate var multipartBody: Data {
-        guard case .multipart(let form) = body else {
-            return Data()
-        }
-        return form.encoded()
-    }
 
     @Test("CF1. 피드: GET api/community/feed/{탭}, lastId·size=20. lastValue는 인기 탭에서만, 프로필은 이미지 id로")
     func feed() async throws {
@@ -407,5 +398,14 @@ extension Endpoint {
                         LoungeSeries(seriesId: 8, title: nil, coverImageUrl: nil, episode: nil),
                     ],
                     lastId: 7))
+    }
+}
+
+extension Endpoint {
+    fileprivate var multipartBody: Data {
+        guard case .multipart(let form) = body else {
+            return Data()
+        }
+        return form.encoded()
     }
 }
