@@ -19,7 +19,7 @@ let project = Project(
             "SWIFT_VERSION": "6",
             "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
             "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
-            "MARKETING_VERSION": "1.2.2",
+            "MARKETING_VERSION": "1.2.3",
             "CURRENT_PROJECT_VERSION": "1",
             "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES",
             "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
