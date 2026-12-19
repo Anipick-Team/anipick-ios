@@ -38,14 +38,14 @@ struct HomeMainView: View {
                         Spacer().frame(height: 16)
 
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 0) {
+                            HStack(alignment: .top, spacing: 0) {
                                 ForEach(state.trending, id: \.self) { item in
                                     Button {
                                         store.send(.animeTapped(animeId: item.animeId))
                                     } label: {
                                         HomeAnimeCard(
                                             imageUrl: item.coverImageUrl, title: item.title,
-                                            rank: item.rank)
+                                            info: HomeAnimeCardInfo(item), rank: item.rank)
                                     }
                                     .padding(.trailing, 12)
                                 }
@@ -190,7 +190,7 @@ struct HomeMainView: View {
                 .padding(.bottom, 16)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 0) {
                     ForEach(items, id: \.self) { item in
                         cell(item)
                             .padding(.trailing, 12)
@@ -205,7 +205,8 @@ struct HomeMainView: View {
         return Button {
             store.send(.animeTapped(animeId: anime.animeId))
         } label: {
-            HomeAnimeCard(imageUrl: anime.coverImageUrl, title: anime.title)
+            HomeAnimeCard(
+                imageUrl: anime.coverImageUrl, title: anime.title, info: HomeAnimeCardInfo(anime))
         }
     }
 
@@ -241,7 +242,7 @@ struct HomeMainView: View {
             .padding(.bottom, 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     ForEach(state.weekdayAnimes, id: \.self) { item in
                         cell(item)
                     }
@@ -379,10 +380,12 @@ struct InstagramBanner: View {
     }
 }
 
-/// 홈 가로 목록의 작품 카드 (레거시 `HomeAnimeCard`). 순위가 있으면 왼쪽 위에 표시
+/// 홈 가로 목록의 작품 카드 (레거시 `HomeAnimeCard`). 순위가 있으면 왼쪽 위에 표시.
+/// 제목 아래에 장르·방영 상태·애니픽 평점 (Figma `홈_21000` 4923:48383)
 struct HomeAnimeCard: View {
     let imageUrl: String?
     let title: String?
+    let info: HomeAnimeCardInfo
     var rank: Int?
 
     var body: some View {
@@ -408,6 +411,43 @@ struct HomeAnimeCard: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(width: 128, height: 45, alignment: .topLeading)
+
+            infoBlock()
         }
+    }
+
+    private func infoBlock() -> some View {
+        return VStack(alignment: .leading, spacing: 4) {
+            if !info.genres.isEmpty {
+                Text(info.genres.joined(separator: " "))
+                    .textStyle(size: 12, color: .anipickPrimary)
+                    .lineLimit(1)
+            }
+
+            if let label = info.statusLabel {
+                statusText(label)
+                    .textStyle(size: 12, color: .anipickBlack)
+                    .lineLimit(1)
+            }
+
+            HStack(spacing: 2) {
+                Image(.fillPickStar)
+                    .resizable()
+                    .frame(width: 24, height: 24)
+
+                Text(info.ratingText)
+                    .textStyle(size: 14, color: .point)
+            }
+        }
+        .frame(width: 128, alignment: .leading)
+    }
+
+    /// 회차 숫자만 강조색 ("방영중 **3**화")
+    private func statusText(_ label: String) -> Text {
+        guard let episode = info.episode else {
+            return Text(label)
+        }
+        let number = Text(verbatim: "\(episode)").foregroundStyle(Color.anipickPrimary)
+        return Text("\(label) \(number)화")
     }
 }
