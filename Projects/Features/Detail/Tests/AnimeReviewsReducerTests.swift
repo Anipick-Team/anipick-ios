@@ -135,29 +135,120 @@ struct AnimeReviewsReducerTests {
         #expect(reviewRequests == [self.request(sort: request)])
     }
 
-    @Test("RT8. 별점 상자를 끌 때마다: 리뷰가 없으면 별점 등록(성공하면 토스트), 있으면 별점 수정")
-    func ratingDrag() async {
-        let store = makeStore()
-
-        await store.send(.ratingDragged(3.5)).finish()
-        #expect(store.state.pendingRating == 3.5)
-        #expect(await waitUntil { store.state.isRatingToastPresented })
-        #expect(await waitUntil { !store.state.isRatingToastPresented })
-
-        await store.send(
-            .myReviewLoaded(
-                MyReview(reviewId: 9, rating: 3.5, content: "", createdAt: nil, likeCount: nil))
-        )
-        .finish()
-        await store.send(.ratingDragged(4)).finish()
-
-        #expect(
-            reviews.actions == [
-                .registerRating(animeId: 7, rating: 3.5), .editRating(reviewId: 9, rating: 4),
-            ])
+    private func makeStore(reviewClient: MockReviewClient) -> Store<AnimeDetailReducer> {
+        return Store(
+            initialState: .init(animeId: 7),
+            reducer: AnimeDetailReducer(
+                detailClient: MockDetailClient(), reviewClient: reviewClient,
+                communityClient: MockCommunityClient(),
+                navigator: navigator, analytics: RecordingTracker(),
+                setLastVisitedAnimeId: { _ in },
+                shareAnime: { _, _ in }, openURL: { _ in }, reviewRefreshDelay: .milliseconds(10),
+                toastDuration: .milliseconds(30)))
     }
 
-    @Test("RT9. 상세 리뷰 작성: 고른 별점을 저장하고 등록 요청 후 리뷰 작성으로 (내용 없이)")
+    private func myReview(id: Int, rating: Double) -> MyReview {
+        return MyReview(reviewId: id, rating: rating, content: "", createdAt: nil, likeCount: nil)
+    }
+
+    // 3차 기획 D1~D3 (Specs/2026-12-13-3rd-plan-section2.md). 레거시 RT8(끌 때마다 등록)을 대체한다
+
+    @Test("D1·D2. 별점을 고르기 전에는 '별점 남기기'를 누를 수 없고, 고르는 것만으로는 요청이 나가지 않는다")
+    func ratingPickOnly() async {
+        let store = makeStore()
+        #expect(store.state.canPickRating)
+        #expect(store.state.canSubmitRating == false)
+        #expect(store.state.canEditRating == false)
+
+        await store.send(.ratingSubmitTapped).finish()
+        await store.send(.ratingDragged(3.5)).finish()
+
+        #expect(store.state.pendingRating == 3.5)
+        #expect(store.state.canSubmitRating)
+        #expect(store.state.isRated == false)
+        #expect(reviews.actions.isEmpty)
+    }
+
+    @Test("D2·D3. '별점 남기기'를 누르면 등록하고 토스트를 띄운다. 평가를 마치면 별점·버튼이 잠기고 '수정하기'만 열린다")
+    func ratingSubmit() async {
+        reviews.stubAnimeReviews([], myReviews: [.success(myReview(id: 9, rating: 3.5))])
+        let store = makeStore()
+        await store.send(.ratingDragged(3.5)).finish()
+
+        await store.send(.ratingSubmitTapped).finish()
+
+        #expect(store.state.storedRating == 3.5)
+        #expect(store.state.canPickRating == false)
+        #expect(store.state.canSubmitRating == false)
+        #expect(store.state.canEditRating)
+        #expect(await waitUntil { store.state.isRatingToastPresented })
+        #expect(await waitUntil { !store.state.isRatingToastPresented })
+        // 방금 만든 별점의 reviewId를 받아 둔다
+        #expect(await waitUntil { store.state.myReviewId == 9 })
+        #expect(
+            reviews.actions == [.registerRating(animeId: 7, rating: 3.5), .myReview(animeId: 7)])
+
+        // 잠긴 동안 끌어도 바뀌지 않는다
+        await store.send(.ratingDragged(1)).finish()
+        await store.send(.ratingSubmitTapped).finish()
+        #expect(store.state.pendingRating == 3.5)
+        #expect(reviews.actions.count == 2)
+    }
+
+    @Test("D3. '수정하기'를 누르면 별점과 '별점 남기기'가 다시 열리고, 남기면 별점 수정 요청이 나간다")
+    func ratingEdit() async {
+        let store = makeStore()
+        await store.send(.myReviewLoaded(myReview(id: 9, rating: 3.5))).finish()
+        #expect(store.state.pendingRating == 3.5)
+        #expect(store.state.canPickRating == false)
+
+        await store.send(.ratingEditTapped).finish()
+        #expect(store.state.canPickRating)
+        #expect(store.state.canEditRating == false)
+        await store.send(.ratingDragged(4)).finish()
+        await store.send(.ratingSubmitTapped).finish()
+
+        #expect(store.state.storedRating == 4)
+        #expect(store.state.canPickRating == false)
+        #expect(store.state.canEditRating)
+        #expect(reviews.actions == [.editRating(reviewId: 9, rating: 4)])
+    }
+
+    @Test("D3. 수정 중에 내 리뷰를 다시 받아도 고르던 별점은 지키고, 탭에 다시 들어오면 수정을 접는다")
+    func ratingEditKeepsSelection() async {
+        let store = makeStore()
+        await store.send(.myReviewLoaded(myReview(id: 9, rating: 3.5))).finish()
+        await store.send(.ratingEditTapped).finish()
+        await store.send(.ratingDragged(1.5)).finish()
+
+        await store.send(.myReviewLoaded(myReview(id: 9, rating: 3.5))).finish()
+        #expect(store.state.pendingRating == 1.5)
+
+        _ = store.send(.reviewTabAppeared)
+        #expect(store.state.pendingRating == 3.5)
+        #expect(store.state.canPickRating == false)
+    }
+
+    @Test("D2. 등록·수정 요청이 실패하면 누르기 전 상태로 되돌린다", arguments: [0, 9])
+    func ratingSubmitFailure(reviewId: Int) async {
+        let failing = MockReviewClient()
+        failing.stubRecent(action: .failure(.offline))
+        let store = makeStore(reviewClient: failing)
+        if reviewId != 0 {
+            await store.send(.myReviewLoaded(myReview(id: reviewId, rating: 2))).finish()
+            await store.send(.ratingEditTapped).finish()
+        }
+        await store.send(.ratingDragged(4.5)).finish()
+
+        await store.send(.ratingSubmitTapped).finish()
+
+        #expect(await waitUntil { store.state.storedRating == (reviewId == 0 ? 0 : 2) })
+        #expect(store.state.pendingRating == 4.5)
+        #expect(store.state.canSubmitRating)
+        #expect(store.state.isRatingToastPresented == false)
+    }
+
+    @Test("RT9. 상세 리뷰 남기기: 고른 별점이 아직 남기지 않은 것이면 등록 요청과 함께 리뷰 작성으로 (내용 없이)")
     func writeDetail() async {
         let store = makeStore()
         await store.send(.ratingDragged(2.5)).finish()
@@ -165,10 +256,25 @@ struct AnimeReviewsReducerTests {
         await store.send(.writeDetailTapped).finish()
 
         #expect(store.state.storedRating == 2.5)
-        #expect(
-            reviews.actions.filter { $0 == .registerRating(animeId: 7, rating: 2.5) }.count == 2)
+        #expect(reviews.actions == [.registerRating(animeId: 7, rating: 2.5)])
         #expect(
             navigator.actions == [.push(ReviewRoute.write(animeId: 7, rating: 2.5, content: ""))])
+    }
+
+    @Test("RT9. 상세 리뷰 남기기: 별점을 고르지 않았거나 이미 남겼으면 등록 요청 없이 리뷰 작성으로")
+    func writeDetailWithoutRegister() async {
+        let store = makeStore()
+
+        await store.send(.writeDetailTapped).finish()
+        await store.send(.myReviewLoaded(myReview(id: 9, rating: 4))).finish()
+        await store.send(.writeDetailTapped).finish()
+
+        #expect(reviews.actions.isEmpty)
+        #expect(
+            navigator.actions == [
+                .push(ReviewRoute.write(animeId: 7, rating: 0, content: "")),
+                .push(ReviewRoute.write(animeId: 7, rating: 4, content: "")),
+            ])
     }
 
     @Test("RT10. 내 리뷰 카드의 별점은 표시만 바꾼다 (요청 없음)")

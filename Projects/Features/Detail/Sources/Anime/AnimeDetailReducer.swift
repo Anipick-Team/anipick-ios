@@ -113,6 +113,28 @@ struct AnimeDetailReducer: Reducer {
         var myReviewId = 0
         /// 별점 상자에서 고른 값 (레거시 View의 @State starRating)
         var pendingRating = 0.0
+        /// 평가를 마친 뒤 "수정하기"를 눌러 별점을 다시 고르는 중
+        var isEditingRating = false
+
+        /// 서버에 등록된 별점이 있다 (평가 완료)
+        var isRated: Bool {
+            return storedRating > 0
+        }
+
+        /// 별점을 고를 수 있다: 아직 평가 전이거나 수정 중 (D3)
+        var canPickRating: Bool {
+            return !isRated || isEditingRating
+        }
+
+        /// "별점 남기기"를 누를 수 있다: 고를 수 있는 상태에서 별점을 골랐다 (D1·D2)
+        var canSubmitRating: Bool {
+            return canPickRating && pendingRating > 0
+        }
+
+        /// "수정하기"를 누를 수 있다: 평가를 마쳤고 수정 중이 아니다 (D3)
+        var canEditRating: Bool {
+            return isRated && !isEditingRating
+        }
         var isMyReviewMenuPresented = false
         var isBlockMenuPresented = false
         /// ⋮ 버튼 아래쪽의 화면 위치 (메뉴를 그 아래에 띄운다)
@@ -187,7 +209,10 @@ struct AnimeDetailReducer: Reducer {
         case sortButtonTapped
         case sortSelected(ReviewSort)
         case ratingDragged(Double)
+        case ratingSubmitTapped
+        case ratingEditTapped
         case ratingRegistered
+        case ratingSubmitFailed(previousRating: Double)
         case myRatingDragged(Double)
         case writeDetailTapped
         case reviewLikeTapped(RecentReview, liked: Bool)
@@ -387,6 +412,7 @@ struct AnimeDetailReducer: Reducer {
         case .reviewTabAppeared:
             // 탭이 보일 때마다 별점 상자를 저장된 별점으로 맞추고, 0.2초 뒤 내 리뷰·리뷰를 다시 받는다
             state.pendingRating = state.storedRating
+            state.isEditingRating = false
             return .run { [reviewRefreshDelay] in
                 try? await Task.sleep(for: reviewRefreshDelay)
                 return .reviewTabRefreshed
@@ -414,6 +440,10 @@ struct AnimeDetailReducer: Reducer {
             state.myReviewContent = review.content ?? ""
             state.myReviewCreatedAt = review.createdAt ?? ""
             state.storedRating = review.rating ?? 0
+            // 별점 상자는 고른 값을 그린다. 수정 중이 아니면 등록된 별점으로 맞춘다
+            if state.isRated, !state.isEditingRating {
+                state.pendingRating = state.storedRating
+            }
             state.myLikeCount = review.likeCount ?? 0
             state.myReviewId = review.reviewId ?? 0
             return .none
@@ -438,24 +468,53 @@ struct AnimeDetailReducer: Reducer {
             return fetchReviews(&state)
 
         case .ratingDragged(let rating):
-            // 끌 때마다 보낸다: 리뷰가 없으면 별점 등록, 있으면 별점 수정
+            // 고르기만 한다. 등록은 "별점 남기기"를 눌러야 나간다 (D2)
+            guard state.canPickRating else {
+                return .none
+            }
             state.pendingRating = rating
-            let (animeId, reviewId) = (state.animeId, state.myReviewId)
-            if reviewId == 0 {
-                return .run { [reviewClient] in
-                    return
-                        (try? await reviewClient.registerRating(animeId: animeId, rating: rating))
-                        == nil
-                        ? nil : .ratingRegistered
+            return .none
+
+        case .ratingSubmitTapped:
+            // 리뷰가 없으면 별점 등록, 있으면 별점 수정. 실패하면 누르기 전으로 되돌린다
+            guard state.canSubmitRating else {
+                return .none
+            }
+            let previousRating = state.storedRating
+            state.storedRating = state.pendingRating
+            state.isEditingRating = false
+            let (animeId, reviewId, rating) = (state.animeId, state.myReviewId, state.pendingRating)
+            return .run { [reviewClient] in
+                do {
+                    if reviewId == 0 {
+                        try await reviewClient.registerRating(animeId: animeId, rating: rating)
+                        return .ratingRegistered
+                    }
+                    try await reviewClient.editRating(reviewId: reviewId, rating: rating)
+                    return nil
+                } catch {
+                    return .ratingSubmitFailed(previousRating: previousRating)
                 }
             }
-            return .run { [reviewClient] in
-                try? await reviewClient.editRating(reviewId: reviewId, rating: rating)
-                return nil
+
+        case .ratingEditTapped:
+            guard state.canEditRating else {
+                return .none
             }
+            state.isEditingRating = true
+            return .none
 
         case .ratingRegistered:
-            return toggleToast(&state.isRatingToastPresented, .ratingWritten)
+            // 방금 만든 별점의 reviewId를 받아야 다음 수정이 수정 요청으로 나간다
+            return .merge([
+                toggleToast(&state.isRatingToastPresented, .ratingWritten),
+                fetchMyReview(state.animeId),
+            ])
+
+        case .ratingSubmitFailed(let previousRating):
+            state.storedRating = previousRating
+            state.isEditingRating = previousRating > 0
+            return .none
 
         case .myRatingDragged(let rating):
             // "내 리뷰" 카드의 별점은 표시만 바뀐다
@@ -464,15 +523,19 @@ struct AnimeDetailReducer: Reducer {
             return .none
 
         case .writeDetailTapped:
-            state.storedRating = state.pendingRating
+            // 고른 별점을 들고 리뷰 작성으로 간다. 아직 남기지 않은 별점이면 여기서 등록한다 (레거시: 늘 등록)
             let (animeId, rating) = (state.animeId, state.pendingRating)
+            let write = push(ReviewRoute.write(animeId: animeId, rating: rating, content: ""))
+            guard state.canSubmitRating, state.myReviewId == 0 else {
+                return write
+            }
+            state.storedRating = rating
+            state.isEditingRating = false
             let register: Effect<Intent> = .run { [reviewClient] in
                 try? await reviewClient.registerRating(animeId: animeId, rating: rating)
                 return nil
             }
-            return .merge([
-                register, push(ReviewRoute.write(animeId: animeId, rating: rating, content: "")),
-            ])
+            return .merge([register, write])
 
         case .reviewLikeTapped(let review, let liked):
             // 칸이 표시를 들고 있다. 요청 결과는 보지 않는다

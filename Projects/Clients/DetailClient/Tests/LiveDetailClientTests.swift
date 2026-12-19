@@ -198,6 +198,39 @@ struct LiveDetailClientTests {
         }
     }
 
+    @Test("AD3. 애니 상세 연도·분기 순위와 소셜 지표: 다 있으면 채우고, 키가 없거나 null이 섞이면 nil")
+    func rankingAndSocialIndicator() async throws {
+        let full = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"yearSeasonRanking":{"year":2025,"season":3,"rank":4},"airingStatus":"RELEASING","socialPhase":"RELEASING","metric":"WATCHING","count":128}}"#
+            ))
+        let detail = try await LiveDetailClient(client: full.client).animeInfo(id: 7)
+        #expect(
+            detail.yearSeasonRanking
+                == AnimeInfo.YearSeasonRanking(year: 2025, season: 3, rank: 4))
+        #expect(detail.airingStatus == "RELEASING")
+        #expect(
+            detail.socialIndicator
+                == AnimeInfo.SocialIndicator(phase: "RELEASING", metric: "WATCHING", count: 128))
+
+        let hidden = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"socialPhase":null,"metric":null,"count":null}}"#
+            ))
+        let plain = try await LiveDetailClient(client: hidden.client).animeInfo(id: 7)
+        #expect(plain.yearSeasonRanking == nil)
+        #expect(plain.airingStatus == nil)
+        #expect(plain.socialIndicator == nil)
+
+        let partial = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"yearSeasonRanking":{"year":2025,"season":null,"rank":4},"socialPhase":"FINISHED","metric":"COMPLETED","count":null}}"#
+            ))
+        let broken = try await LiveDetailClient(client: partial.client).animeInfo(id: 7)
+        #expect(broken.yearSeasonRanking == nil)
+        #expect(broken.socialIndicator == nil)
+    }
+
     @Test("AD2. 좋아요·시청 상태: 경로·메서드·JSON 본문. HTTP 상태와 무관하게 본문을 읽으면 성공, code를 돌려준다")
     func actions() async throws {
         let stub = ClientStub(.json(#"{"code":128,"value":"EXISTS"}"#))

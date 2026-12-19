@@ -50,6 +50,11 @@ struct AnimeReviewsTab: View {
                     }
                 }
 
+                if state.myReviewContent.isEmpty {
+                    writeDetailButton()
+                        .padding(.top, 16)
+                }
+
                 Spacer().frame(height: 32)
 
                 reviewList()
@@ -57,7 +62,8 @@ struct AnimeReviewsTab: View {
 
             if state.isSortMenuPresented {
                 ReviewSortMenu { send(.sortSelected($0)) }
-                    .padding(.top, 400)
+                    // 리뷰가 없을 때는 "상세 리뷰 남기기" 버튼만큼 목록이 내려간다
+                    .padding(.top, state.myReviewContent.isEmpty ? 422 : 400)
                     .padding(.trailing, 0)
             }
         }
@@ -72,34 +78,70 @@ struct AnimeReviewsTab: View {
 
     // MARK: - 내 별점·내 리뷰
 
+    /// 별점 상자와 "별점 남기기"·"수정하기" (Figma 41000_애니 상세-리뷰, 인수 기준 D1~D3)
     private func ratingBox() -> some View {
-        return VStack(spacing: 0) {
-            ZStack {
-                Rectangle()
-                    .frame(height: 123)
-                    .frame(maxWidth: .infinity)
-                    .cornerRadius(8)
-                    .foregroundColor(.gray7)
+        let hasSelection = state.pendingRating > 0
+        return VStack(spacing: 12) {
+            BoundRating(
+                rating: Binding(get: { state.pendingRating }, set: { send(.ratingDragged($0)) }),
+                fontSize: 22, fontColor: hasSelection ? .point : .gray6, starSize: 31,
+                label: hasSelection
+                    ? "(\(String(format: "%.1f", state.pendingRating))/5.0)" : "(0/5.0)",
+                fontWeight: .semibold
+            )
+            .allowsHitTesting(state.canPickRating)
+            .frame(maxWidth: .infinity)
+            .frame(height: 77)
+            .background(Color.gray7)
+            .cornerRadius(8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("내 별점")
+            .accessibilityValue(hasSelection ? "\(state.pendingRating)점" : "선택 안 함")
+            .accessibilityAdjustableAction { direction in
+                guard state.canPickRating else {
+                    return
+                }
+                let step = direction == .increment ? 0.5 : -0.5
+                send(.ratingDragged(min(max(state.pendingRating + step, 0), 5)))
+            }
 
-                VStack(alignment: .center, spacing: 0) {
-                    DraggableRating(
-                        initialRating: state.storedRating, fontSize: 20, fontColor: .gray6,
-                        starSize: 32
-                    ) { send(.ratingDragged($0)) }
+            HStack(spacing: 8) {
+                ratingButton("별점 남기기", isEnabled: state.canSubmitRating) {
+                    send(.ratingSubmitTapped)
+                }
+                if state.isRated {
+                    ratingButton("수정하기", isEnabled: state.canEditRating) {
+                        send(.ratingEditTapped)
+                    }
                 }
             }
-            .padding(.bottom, 12)
+        }
+    }
 
-            Button {
-                send(.writeDetailTapped)
-            } label: {
-                Text("상세 리뷰 작성하기")
-                    .foregroundColor(Color.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(state.pendingRating > 0 ? .anipickPrimary : Color.gray6)
-            }
-            .cornerRadius(8)
+    private func ratingButton(_ title: String, isEnabled: Bool, action: @escaping () -> Void)
+        -> some View
+    {
+        return Button(action: action) {
+            Text(title)
+                .textStyle(size: 16, color: isEnabled ? .white : .gray6, weight: .medium)
+                .frame(maxWidth: .infinity)
+                .frame(height: 51)
+                .background(isEnabled ? Color.anipickPrimary : Color.gray5)
+                .cornerRadius(8)
+        }
+        .disabled(!isEnabled)
+    }
+
+    private func writeDetailButton() -> some View {
+        return Button {
+            send(.writeDetailTapped)
+        } label: {
+            Text("상세 리뷰 남기기")
+                .textStyle(size: 16, color: .white, weight: .medium)
+                .frame(maxWidth: .infinity)
+                .frame(height: 51)
+                .background(Color.anipickPrimary)
+                .cornerRadius(8)
         }
     }
 
@@ -437,44 +479,21 @@ func starImage(_ rating: Double, _ index: Int) -> Image {
     }
 }
 
-/// 끌어서 고르는 별점 (레거시 `StarRatingComponentView`). 처음 값만 받고 이후는 스스로 들고 있다. 끌 때마다 알린다
-struct DraggableRating: View {
-    @State private var rating: Double
-    let fontSize: CGFloat
-    let fontColor: Color
-    let starSize: CGFloat
-    let onChange: (Double) -> Void
-
-    init(
-        initialRating: Double, fontSize: CGFloat, fontColor: Color, starSize: CGFloat,
-        onChange: @escaping (Double) -> Void
-    ) {
-        _rating = State(initialValue: initialRating)
-        self.fontSize = fontSize
-        self.fontColor = fontColor
-        self.starSize = starSize
-        self.onChange = onChange
-    }
-
-    var body: some View {
-        RatingRow(rating: rating, fontSize: fontSize, fontColor: fontColor, starSize: starSize) {
-            value in
-            rating = value
-            onChange(value)
-        }
-    }
-}
-
 /// 바깥 값에 묶인 별점 (레거시 `StarRatingComponentView2`)
 struct BoundRating: View {
     @Binding var rating: Double
     let fontSize: CGFloat
     let fontColor: Color
     let starSize: CGFloat
+    /// 별 옆 글자. 없으면 "(x.x)"
+    var label: String?
+    var fontWeight: Font.Weight?
 
     var body: some View {
-        RatingRow(rating: rating, fontSize: fontSize, fontColor: fontColor, starSize: starSize) {
-            value in
+        RatingRow(
+            rating: rating, fontSize: fontSize, fontColor: fontColor, starSize: starSize,
+            label: label, fontWeight: fontWeight
+        ) { value in
             rating = value
         }
     }
@@ -486,6 +505,8 @@ private struct RatingRow: View {
     let fontSize: CGFloat
     let fontColor: Color
     let starSize: CGFloat
+    var label: String?
+    var fontWeight: Font.Weight?
     let onDrag: (Double) -> Void
 
     var body: some View {
@@ -508,8 +529,8 @@ private struct RatingRow: View {
                 )
             }
 
-            Text("(\(rating, specifier: "%.1f"))")
-                .textStyle(size: fontSize, color: fontColor)
+            Text(label ?? "(\(String(format: "%.1f", rating)))")
+                .textStyle(size: fontSize, color: fontColor, weight: fontWeight)
                 .padding(.leading, 8)
                 .lineLimit(1)
                 .fixedSize()

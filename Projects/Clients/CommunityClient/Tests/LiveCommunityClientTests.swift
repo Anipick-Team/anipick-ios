@@ -334,6 +334,71 @@ struct LiveCommunityClientTests {
             try await LiveCommunityClient(client: none.client, imageBaseURL: Self.imageBase).board(
                 animeId: 9) == nil)
     }
+
+    @Test("CF1. 피드: GET api/community/feed/{탭}, lastId·size=20. lastValue는 인기 탭에서만, 프로필은 이미지 id로")
+    func feed() async throws {
+        let stub = ClientStub(
+            .json(
+                #"{"code":200,"value":"SUCCESS","result":{"cursor":{"lastId":9,"lastValue":"12"},"posts":[{"postId":9,"seriesId":4,"seriesTitle":"원피스","userId":1,"nickname":null,"profileImageId":5,"title":"T","content":"C","thumbnailImageId":null,"imageCount":0,"isSpoiler":true,"viewCount":30,"likeCount":12,"commentCount":2,"createdAt":"2026.12.10"}]}}"#
+            ))
+        let client = LiveCommunityClient(client: stub.client, imageBaseURL: Self.imageBase)
+
+        let page = try await client.feed(.popular, lastValue: "15", lastId: 11)
+        _ = try await client.feed(.watching, lastValue: "15", lastId: nil)
+        _ = try await client.feed(.all, lastValue: nil, lastId: 3)
+
+        #expect(
+            stub.requests.map { $0.url?.path() ?? "" }
+                == [
+                    "/api/community/feed/popular", "/api/community/feed/watching",
+                    "/api/community/feed/all",
+                ])
+        #expect(query(stub.requests[0]) == ["lastValue": "15", "lastId": "11", "size": "20"])
+        #expect(query(stub.requests[1]) == ["size": "20"])
+        #expect(query(stub.requests[2]) == ["lastId": "3", "size": "20"])
+        #expect(stub.requests[0].value(forHTTPHeaderField: "Authorization") == "Bearer T")
+        #expect(page.lastId == 9)
+        #expect(page.lastValue == "12")
+        let item = try #require(page.posts.first)
+        #expect(item.seriesId == 4)
+        #expect(item.seriesTitle == "원피스")
+        #expect(item.viewCount == 30)
+        #expect(item.post.authorName == "익명")
+        #expect(item.post.authorImageURL == URL(string: "https://img.test/api/image/5"))
+        #expect(item.post.thumbnailURL == nil)
+        #expect(item.post.isSpoiler)
+        #expect(item.post.likeCount == 12)
+
+        let empty = ClientStub(.json(#"{"code":200,"value":"SUCCESS","result":null}"#))
+        let none = try await LiveCommunityClient(client: empty.client, imageBaseURL: Self.imageBase)
+            .feed(.all, lastValue: nil, lastId: nil)
+        #expect(none == CommunityFeedPage(posts: [], lastId: nil, lastValue: nil))
+    }
+
+    @Test("CL1. 오늘의 방영작 라운지: GET api/community/lounge/today, lastId·size=18")
+    func todayLounge() async throws {
+        let stub = ClientStub(
+            .json(
+                #"{"code":200,"value":"SUCCESS","result":{"count":25,"cursor":{"lastId":7},"series":[{"seriesId":7,"title":"A","coverImageUrl":"https://c","episode":3},{"seriesId":8,"title":null,"coverImageUrl":null,"episode":null}]}}"#
+            ))
+
+        let page = try await LiveCommunityClient(client: stub.client, imageBaseURL: Self.imageBase)
+            .todayLounge(lastId: 2)
+
+        let request = try #require(stub.requests.first)
+        #expect(request.url?.path() == "/api/community/lounge/today")
+        #expect(query(request) == ["lastId": "2", "size": "18"])
+        #expect(
+            page
+                == LoungePage(
+                    count: 25,
+                    series: [
+                        LoungeSeries(
+                            seriesId: 7, title: "A", coverImageUrl: "https://c", episode: 3),
+                        LoungeSeries(seriesId: 8, title: nil, coverImageUrl: nil, episode: nil),
+                    ],
+                    lastId: 7))
+    }
 }
 
 extension Endpoint {

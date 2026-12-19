@@ -5,12 +5,19 @@ import SwiftUI
 /// 레거시 `ExploreCommunityView`와 같은 배치
 struct CommunityBoardsView: View {
     @State private var store: Store<CommunityBoardsReducer>
+    /// 검색어가 없을 때 보이는 라운지·피드. 검색 결과를 보다 돌아와도 받은 목록을 지키려고 여기서 들고 있다
+    @State private var feedStore: Store<CommunityFeedReducer>
     /// 정렬 메뉴 위치 (레이아웃 값이라 View가 들고 있다, 레거시와 같음)
     @State private var sortButtonFrame: CGRect = .zero
     private let dropdownWidth: CGFloat = 90
 
-    init(state: CommunityBoardsReducer.State, reducer: CommunityBoardsReducer) {
+    init(
+        state: CommunityBoardsReducer.State, reducer: CommunityBoardsReducer,
+        feedReducer: CommunityFeedReducer
+    ) {
         _store = State(initialValue: Store(initialState: state, reducer: reducer))
+        _feedStore = State(
+            initialValue: Store(initialState: CommunityFeedReducer.State(), reducer: feedReducer))
     }
 
     var body: some View {
@@ -26,21 +33,26 @@ struct CommunityBoardsView: View {
                     .frame(height: 4)
                     .foregroundColor(.gray7)
 
-                HStack {
-                    Spacer()
-                    sortButton()
-                        .padding(.trailing, 20)
-                }
-                .padding(.vertical, 8)
+                if store.state.keyword.isEmpty {
+                    // 검색어가 없으면 라운지와 피드, 있으면 게시판 검색 결과 (스펙 Q2)
+                    CommunityFeedView(store: feedStore)
+                } else {
+                    HStack {
+                        Spacer()
+                        sortButton()
+                            .padding(.trailing, 20)
+                    }
+                    .padding(.vertical, 8)
 
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(spacing: 0) {
-                        content()
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            content()
+                        }
                     }
                 }
             }
 
-            if store.state.isSortMenuPresented {
+            if store.state.isSortMenuPresented, !store.state.keyword.isEmpty {
                 sortMenu()
             }
         }
