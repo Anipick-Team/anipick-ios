@@ -149,6 +149,63 @@ public struct AnimeInfo: Equatable, Sendable {
         }
     }
 
+    /// 연도·분기 인기 순위 (예: 2025년 3분기 4위). 서버가 랭킹 제외 대상이면 키를 빼고 보낸다
+    public struct YearSeasonRanking: Hashable, Sendable {
+        public let year: Int
+        /// 1~4 분기
+        public let season: Int
+        public let rank: Int
+
+        public init(year: Int, season: Int, rank: Int) {
+            self.year = year
+            self.season = season
+            self.rank = rank
+        }
+    }
+
+    /// 소셜 지표 (방영 상태에 따라 "N명이 보는 중" 같은 시청 상태 수). 서버가 미노출로 판정하면 nil
+    public struct SocialIndicator: Hashable, Sendable {
+        /// 노출 단계. NOT_YET_RELEASED·SEASON_START·RELEASING·FINISHED
+        public let phase: String
+        /// 집계 기준. WANT_TO_WATCH(볼 애니)·WATCHING(보는 중)·COMPLETED(다 본 애니)
+        public let metric: String
+        /// 서버 기준 5 이상만 내려온다
+        public let count: Int
+
+        public init(phase: String, metric: String, count: Int) {
+            self.phase = phase
+            self.metric = metric
+            self.count = count
+        }
+    }
+
+    /// 시청 가능한 OTT 한 곳. 서버가 링크 없이 보낸 곳은 목록에 넣지 않는다
+    public struct Ott: Hashable, Sendable {
+        /// netflix·laftel·disneyplus·crunchyroll·coupangplay·watcha·wavve·tving
+        public let domainKey: String
+        public let linkUrl: String
+
+        public init(domainKey: String, linkUrl: String) {
+            self.domainKey = domainKey
+            self.linkUrl = linkUrl
+        }
+    }
+
+    /// 외부 사이트 평점 하나. 서버가 점수 없이 보낸 곳은 목록에 넣지 않는다
+    public struct GlobalRating: Hashable, Sendable {
+        /// imdb·myanimelist·anilist·ann·laftel
+        public let sourceKey: String
+        public let score: Double
+        /// 서버가 10점 만점으로 환산해 보낸다
+        public let maxScore: Double
+
+        public init(sourceKey: String, score: Double, maxScore: Double) {
+            self.sourceKey = sourceKey
+            self.score = score
+            self.maxScore = maxScore
+        }
+    }
+
     public let animeId: Int
     public let title: String?
     public let coverImageUrl: String?
@@ -166,6 +223,16 @@ public struct AnimeInfo: Equatable, Sendable {
     public let status: String?
     public let age: String?
     public let studios: [Studio]?
+    public let yearSeasonRanking: YearSeasonRanking?
+    /// 방영 상태 원문 (NOT_YET_RELEASED·RELEASING·FINISHED·CANCELLED·HIATUS). 한글 표기는 status
+    public let airingStatus: String?
+    public let socialIndicator: SocialIndicator?
+    /// 다음 방영 회차 (서버 `nextEpisode`). 상세 응답에 키가 없거나 null이면 nil
+    public let nextEpisode: Int?
+    /// 서버가 키를 보내지 않으면 nil, 보냈는데 링크가 하나도 없으면 빈 배열
+    public let otts: [Ott]?
+    /// 서버가 키를 보내지 않으면 nil, 보냈는데 점수가 하나도 없으면 빈 배열
+    public let globalRatings: [GlobalRating]?
 
     public init(
         animeId: Int, title: String?, coverImageUrl: String?, bannerImageUrl: String?,
@@ -173,7 +240,9 @@ public struct AnimeInfo: Equatable, Sendable {
         averageRating: String?, isLiked: Bool?, watchStatus: String?, type: String?,
         reviewCount: Int?,
         genres: [String]?, episode: Int?, airDate: String?, status: String?, age: String?,
-        studios: [Studio]?
+        studios: [Studio]?, yearSeasonRanking: YearSeasonRanking? = nil,
+        airingStatus: String? = nil, socialIndicator: SocialIndicator? = nil,
+        otts: [Ott]? = nil, globalRatings: [GlobalRating]? = nil, nextEpisode: Int? = nil
     ) {
         self.animeId = animeId
         self.title = title
@@ -191,6 +260,12 @@ public struct AnimeInfo: Equatable, Sendable {
         self.status = status
         self.age = age
         self.studios = studios
+        self.yearSeasonRanking = yearSeasonRanking
+        self.airingStatus = airingStatus
+        self.socialIndicator = socialIndicator
+        self.otts = otts
+        self.globalRatings = globalRatings
+        self.nextEpisode = nextEpisode
     }
 }
 
@@ -209,7 +284,8 @@ public protocol DetailClient: Sendable {
     func person(id: Int, lastId: Int?) async throws(TransportError) -> PersonPage
     /// 인물 좋아요 (`POST`·`DELETE api/persons/{id}/like`). 응답은 보지 않는다
     func setPersonLike(id: Int, liked: Bool) async throws(TransportError)
-    /// 애니 상세 (`GET api/animes/{id}/detail/info`). 결과가 없으면 `.decoding`
+    /// 애니 상세 (`GET api/animes/{id}/detail/info`). 결과가 없으면 `.decoding`.
+    /// 연도·분기 순위와 소셜 지표는 값이 하나라도 비면 nil
     func animeInfo(id: Int) async throws(TransportError) -> AnimeInfo
     /// 상세의 캐스트 (`GET api/animes/{id}/detail/actor`)
     func detailCast(animeId: Int) async throws(TransportError) -> [CastMember]

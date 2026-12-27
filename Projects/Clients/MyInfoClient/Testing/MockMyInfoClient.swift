@@ -6,7 +6,8 @@ import os
 /// 요청을 기록하고 정해 둔 페이지를 돌려준다 (Store 테스트·Example 앱).
 public final class MockMyInfoClient: MyInfoClient {
     public enum Request: Equatable, Sendable {
-        case watchList(WatchStatus, lastId: Int?, lastValue: String? = nil)
+        case watchList(
+            WatchStatus, sort: FinishedSort? = nil, lastId: Int?, lastValue: String? = nil)
         case likedAnimes(lastId: Int?)
         case likedPersons(lastId: Int?)
         case ratedReviews(sort: RatedSort, lastId: Int?, lastLikeCount: Int?, lastRating: Double?)
@@ -70,11 +71,13 @@ public final class MockMyInfoClient: MyInfoClient {
 
     public func watchList(
         _ status: WatchStatus,
+        sort: FinishedSort?,
         lastId: Int?,
         lastValue: String?
     ) async throws(TransportError) -> MyPage<MyAnime> {
         return try state.withLock {
-            $0.requests.append(.watchList(status, lastId: lastId, lastValue: lastValue))
+            $0.requests.append(
+                .watchList(status, sort: sort, lastId: lastId, lastValue: lastValue))
             return $0.scenario.animePage
         }
         .get()

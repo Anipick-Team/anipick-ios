@@ -31,7 +31,7 @@ struct LiveMyInfoClientTests {
             ))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(status, lastId: 7, lastValue: "2026-12-13 01:02:03")
+            .watchList(status, sort: nil, lastId: 7, lastValue: "2026-12-13 01:02:03")
 
         let request = try #require(stub.requests.first)
         #expect(request.httpMethod == "GET")
@@ -50,13 +50,35 @@ struct LiveMyInfoClientTests {
                     lastId: 9, lastValue: "2026-12-12 14:36:56"))
     }
 
+    @Test(
+        "E1. 다 본 애니는 정렬을 sort로 보낸다. 다른 목록은 정렬을 줘도 보내지 않는다",
+        arguments: [
+            (WatchStatus.finished, FinishedSort.latest, "latest" as String?),
+            (.finished, .startDate, "startDate"), (.finished, .ratingDesc, "ratingDesc"),
+            (.finished, .ratingAsc, "ratingAsc"), (.watching, .ratingAsc, nil),
+            (.watchList, .startDate, nil),
+        ]
+    )
+    func watchListSort(status: WatchStatus, sort: FinishedSort, expected: String?) async throws {
+        let stub = ClientStub(
+            .json(#"{"code":200,"value":"SUCCESS","result":{"count":0,"cursor":{"lastId":0}}}"#))
+
+        _ = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
+            .watchList(status, sort: sort, lastId: 3, lastValue: "4.5,2026-12-13 01:02:03")
+
+        let query = query(try #require(stub.requests.first))
+        #expect(query["sort"] == expected)
+        #expect(query["lastId"] == "3")
+        #expect(query["lastValue"] == "4.5,2026-12-13 01:02:03")
+    }
+
     @Test("L1. 첫 페이지는 lastId·lastValue를 보내지 않는다. animes가 없으면 빈 목록")
     func watchListFirstPage() async throws {
         let stub = ClientStub(
             .json(#"{"code":200,"value":"SUCCESS","result":{"count":0,"cursor":{"lastId":0}}}"#))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(.watching, lastId: nil, lastValue: nil)
+            .watchList(.watching, sort: nil, lastId: nil, lastValue: nil)
 
         #expect(query(try #require(stub.requests.first)) == ["status": "WATCHING", "size": "20"])
         #expect(page == MyPage(count: 0, items: [], lastId: 0))
@@ -72,7 +94,7 @@ struct LiveMyInfoClientTests {
             ))
 
         let page = try await LiveMyInfoClient(client: stub.client, imageBaseURL: Self.imageBase)
-            .watchList(.finished, lastId: 9, lastValue: nil)
+            .watchList(.finished, sort: nil, lastId: 9, lastValue: nil)
 
         #expect(
             page

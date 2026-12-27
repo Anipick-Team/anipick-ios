@@ -18,6 +18,14 @@ struct WatchListReducer: Reducer {
         var lastValue: String?
         /// 더 받을 페이지가 없다 (커서가 없거나 빈 페이지를 받았다)
         var isEnd = false
+        /// 다 본 애니에서만 쓴다 (기본 최신 순)
+        var sort = FinishedSort.latest
+        var isSortMenuPresented = false
+
+        /// 정렬은 다 본 애니 목록에만 있다 (E1)
+        var showsSort: Bool {
+            return status == .finished && count > 0
+        }
 
         var title: String {
             switch status {
@@ -45,7 +53,10 @@ struct WatchListReducer: Reducer {
     enum Intent: Sendable {
         case appeared
         case itemAppeared(MyAnime)
-        case pageLoaded(MyPage<MyAnime>)
+        case pageLoaded(MyPage<MyAnime>, sort: FinishedSort)
+        case sortButtonTapped
+        case sortSelected(FinishedSort)
+        case sortMenuDismissed
         case itemTapped(MyAnime)
         case backTapped
     }
@@ -57,16 +68,20 @@ struct WatchListReducer: Reducer {
             guard !state.isEnd else {
                 return .none
             }
-            return fetch(lastId: state.lastId, lastValue: state.lastValue)
+            return fetch(state)
 
         case .itemAppeared(let item):
             // 받는 중인지 보지 않는다 (W4)
             guard !state.isEnd, item.animeId == state.items.last?.animeId else {
                 return .none
             }
-            return fetch(lastId: state.lastId, lastValue: state.lastValue)
+            return fetch(state)
 
-        case .pageLoaded(let page):
+        case .pageLoaded(let page, let sort):
+            // 정렬을 바꾼 뒤 늦게 온 앞 정렬의 페이지는 버린다
+            guard sort == state.sort else {
+                return .none
+            }
             state.count = page.count
             state.items.append(contentsOf: page.items)
             // 커서 없이 다시 받으면 첫 페이지가 중복으로 붙는다 (W9)
@@ -77,6 +92,27 @@ struct WatchListReducer: Reducer {
                 state.isEnd = true
             }
             return .none
+
+        case .sortButtonTapped:
+            state.isSortMenuPresented.toggle()
+            return .none
+
+        case .sortMenuDismissed:
+            state.isSortMenuPresented = false
+            return .none
+
+        case .sortSelected(let sort):
+            state.isSortMenuPresented = false
+            guard sort != state.sort else {
+                return .none
+            }
+            // 목록을 비우고 그 정렬의 첫 쪽부터 다시 받는다 (E2)
+            state.sort = sort
+            state.items = []
+            state.lastId = nil
+            state.lastValue = nil
+            state.isEnd = false
+            return fetch(state)
 
         case .itemTapped(let item):
             return .run { [navigator] in
@@ -92,15 +128,32 @@ struct WatchListReducer: Reducer {
         }
     }
 
-    private func fetch(lastId: Int?, lastValue: String?) -> Effect<Intent> {
+    private func fetch(_ state: State) -> Effect<Intent> {
+        let (sort, lastId, lastValue) = (state.sort, state.lastId, state.lastValue)
         return .run { [myInfoClient, status] in
             guard
                 let page = try? await myInfoClient.watchList(
-                    status, lastId: lastId, lastValue: lastValue)
+                    status, sort: status == .finished ? sort : nil, lastId: lastId,
+                    lastValue: lastValue)
             else {
                 return nil
             }
-            return .pageLoaded(page)
+            return .pageLoaded(page, sort: sort)
+        }
+    }
+}
+
+extension FinishedSort {
+    var title: String {
+        switch self {
+        case .latest:
+            return "최신 순"
+        case .startDate:
+            return "방영일 순"
+        case .ratingDesc:
+            return "내 평가 높은 순"
+        case .ratingAsc:
+            return "내 평가 낮은 순"
         }
     }
 }

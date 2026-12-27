@@ -18,7 +18,7 @@ struct LikedAnimesView: View {
             onBack: { store.send(.backTapped) }
         ) {
             ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: ListScaffold<EmptyView>.columns, spacing: 24) {
+                LazyVGrid(columns: ListGrid.columns, spacing: 24) {
                     ForEach(store.state.items, id: \.self) { item in
                         Button {
                             store.send(.itemTapped(item))
@@ -52,7 +52,7 @@ struct LikedPersonsView: View {
             onBack: { store.send(.backTapped) }
         ) {
             ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: ListScaffold<EmptyView>.columns, spacing: 24) {
+                LazyVGrid(columns: ListGrid.columns, spacing: 24) {
                     ForEach(store.state.items, id: \.self) { person in
                         Button {
                             store.send(.itemTapped(person))

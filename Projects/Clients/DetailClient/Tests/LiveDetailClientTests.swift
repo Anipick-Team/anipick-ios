@@ -198,6 +198,86 @@ struct LiveDetailClientTests {
         }
     }
 
+    @Test("AD3. 애니 상세 연도·분기 순위와 소셜 지표: 다 있으면 채우고, 키가 없거나 null이 섞이면 nil")
+    func rankingAndSocialIndicator() async throws {
+        let full = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"yearSeasonRanking":{"year":2025,"season":3,"rank":4},"airingStatus":"RELEASING","socialPhase":"RELEASING","metric":"WATCHING","count":128}}"#
+            ))
+        let detail = try await LiveDetailClient(client: full.client).animeInfo(id: 7)
+        #expect(
+            detail.yearSeasonRanking
+                == AnimeInfo.YearSeasonRanking(year: 2025, season: 3, rank: 4))
+        #expect(detail.airingStatus == "RELEASING")
+        #expect(
+            detail.socialIndicator
+                == AnimeInfo.SocialIndicator(phase: "RELEASING", metric: "WATCHING", count: 128))
+
+        let hidden = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"socialPhase":null,"metric":null,"count":null}}"#
+            ))
+        let plain = try await LiveDetailClient(client: hidden.client).animeInfo(id: 7)
+        #expect(plain.yearSeasonRanking == nil)
+        #expect(plain.airingStatus == nil)
+        #expect(plain.socialIndicator == nil)
+
+        let partial = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"yearSeasonRanking":{"year":2025,"season":null,"rank":4},"socialPhase":"FINISHED","metric":"COMPLETED","count":null}}"#
+            ))
+        let broken = try await LiveDetailClient(client: partial.client).animeInfo(id: 7)
+        #expect(broken.yearSeasonRanking == nil)
+        #expect(broken.socialIndicator == nil)
+    }
+
+    @Test("AD5. 애니 상세 다음 방영 회차: 있으면 담고, 키가 없거나 null이면 nil")
+    func nextEpisode() async throws {
+        let airing = ClientStub(
+            .json(#"{"code":200,"value":"OK","result":{"animeId":7,"nextEpisode":4}}"#))
+        #expect(try await LiveDetailClient(client: airing.client).animeInfo(id: 7).nextEpisode == 4)
+
+        let null = ClientStub(
+            .json(#"{"code":200,"value":"OK","result":{"animeId":7,"nextEpisode":null}}"#))
+        #expect(try await LiveDetailClient(client: null.client).animeInfo(id: 7).nextEpisode == nil)
+
+        let missing = ClientStub(.json(#"{"code":200,"value":"OK","result":{"animeId":7}}"#))
+        #expect(
+            try await LiveDetailClient(client: missing.client).animeInfo(id: 7).nextEpisode == nil)
+    }
+
+    @Test("AD4. 애니 상세 OTT·글로벌 평점: 링크·점수가 있는 것만 서버 순서대로 남기고, 키가 없으면 nil")
+    func ottsAndGlobalRatings() async throws {
+        let full = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"otts":[{"domainKey":"netflix","linkUrl":"https://www.netflix.com/title/1"},{"domainKey":"laftel","linkUrl":null},{"domainKey":"disneyplus","linkUrl":" "},{"domainKey":"tving","linkUrl":"https://www.tving.com/contents/1"}],"globalRatings":[{"sourceKey":"imdb","score":7.8,"maxScore":10.0},{"sourceKey":"myanimelist","score":null,"maxScore":null},{"sourceKey":"anilist","score":8.8,"maxScore":10.0}]}}"#
+            ))
+        let detail = try await LiveDetailClient(client: full.client).animeInfo(id: 7)
+        #expect(
+            detail.otts == [
+                AnimeInfo.Ott(domainKey: "netflix", linkUrl: "https://www.netflix.com/title/1"),
+                AnimeInfo.Ott(domainKey: "tving", linkUrl: "https://www.tving.com/contents/1"),
+            ])
+        #expect(
+            detail.globalRatings == [
+                AnimeInfo.GlobalRating(sourceKey: "imdb", score: 7.8, maxScore: 10),
+                AnimeInfo.GlobalRating(sourceKey: "anilist", score: 8.8, maxScore: 10),
+            ])
+
+        let empty = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"otts":[{"domainKey":"netflix","linkUrl":null}],"globalRatings":[{"sourceKey":"imdb","score":null,"maxScore":null}]}}"#
+            ))
+        let none = try await LiveDetailClient(client: empty.client).animeInfo(id: 7)
+        #expect(none.otts == [])
+        #expect(none.globalRatings == [])
+
+        let old = ClientStub(.json(#"{"code":200,"value":"OK","result":{"animeId":7}}"#))
+        let missing = try await LiveDetailClient(client: old.client).animeInfo(id: 7)
+        #expect(missing.otts == nil)
+        #expect(missing.globalRatings == nil)
+    }
+
     @Test("AD2. 좋아요·시청 상태: 경로·메서드·JSON 본문. HTTP 상태와 무관하게 본문을 읽으면 성공, code를 돌려준다")
     func actions() async throws {
         let stub = ClientStub(.json(#"{"code":128,"value":"EXISTS"}"#))

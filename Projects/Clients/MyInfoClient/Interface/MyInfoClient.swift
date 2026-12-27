@@ -54,6 +54,16 @@ public struct MyPage<Item: Hashable & Sendable>: Equatable, Sendable {
     }
 }
 
+/// 다 본 애니 정렬 (서버 `sort` 값). 서버 기본값은 latest
+public enum FinishedSort: String, CaseIterable, Sendable {
+    /// 평가한 시간순 (평가가 없으면 다 본 애니가 된 시간)
+    case latest
+    /// 방영일순
+    case startDate
+    case ratingDesc
+    case ratingAsc
+}
+
 /// 평가한 작품 정렬 (서버 `sort` 값)
 public enum RatedSort: String, CaseIterable, Sendable {
     case latest
@@ -213,9 +223,11 @@ public struct MyProfile: Equatable, Sendable {
 
 /// 마이페이지 목록 (레거시 `MyInfoAPI`)
 public protocol MyInfoClient: Sendable {
-    /// 20개씩. 다음 페이지는 직전 페이지의 `lastId`·`lastValue`를 그대로 넘긴다
+    /// 20개씩. 다음 페이지는 직전 페이지의 `lastId`·`lastValue`를 그대로 넘긴다.
+    /// `sort`는 다 본 애니에서만 보낸다 (nil이면 서버 기본값 latest). 커서 값의 형식은 정렬마다 다르다
     func watchList(
         _ status: WatchStatus,
+        sort: FinishedSort?,
         lastId: Int?,
         lastValue: String?
     ) async throws(TransportError) -> MyPage<MyAnime>

@@ -87,11 +87,12 @@ public struct LiveMyInfoClient: MyInfoClient {
 
     public func watchList(
         _ status: WatchStatus,
+        sort: FinishedSort?,
         lastId: Int?,
         lastValue: String?
     ) async throws(TransportError) -> MyPage<MyAnime> {
         let result = try await client.send(
-            Self.watchListEndpoint(status, lastId: lastId, lastValue: lastValue)
+            Self.watchListEndpoint(status, sort: sort, lastId: lastId, lastValue: lastValue)
         )
         .requireResult()
         return MyPage(
@@ -160,6 +161,7 @@ public struct LiveMyInfoClient: MyInfoClient {
     /// 다 본 애니는 `lastId`만 보내면 서버가 400으로 거부한다 — 커서의 `lastValue`를 함께 돌려보낸다
     static func watchListEndpoint(
         _ status: WatchStatus,
+        sort: FinishedSort?,
         lastId: Int?,
         lastValue: String?
     ) -> Endpoint<WatchListResult> {
@@ -175,8 +177,10 @@ public struct LiveMyInfoClient: MyInfoClient {
         return endpoint(
             path,
             [
-                "status": status.rawValue, "lastId": lastId.map(String.init),
-                "lastValue": lastValue, "size": "20",
+                "status": status.rawValue,
+                // 정렬은 다 본 애니 경로만 받는다
+                "sort": status == .finished ? sort?.rawValue : nil,
+                "lastId": lastId.map(String.init), "lastValue": lastValue, "size": "20",
             ]
         )
     }

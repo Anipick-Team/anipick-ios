@@ -50,11 +50,13 @@ struct MyInfoListReducerTests {
         #expect(await waitUntil { store.state.items.count == 2 })
         await store.send(.appeared).finish()
         #expect(await waitUntil { store.state.items.count == 4 })
+        // 정렬은 다 본 애니만 보낸다 (기본 최신 순)
+        let sort: FinishedSort? = status == .finished ? .latest : nil
 
         #expect(
             client.requests == [
-                .watchList(status, lastId: nil, lastValue: nil),
-                .watchList(status, lastId: 2, lastValue: "2026-12-12 14:36:56"),
+                .watchList(status, sort: sort, lastId: nil, lastValue: nil),
+                .watchList(status, sort: sort, lastId: 2, lastValue: "2026-12-12 14:36:56"),
             ])
         #expect(store.state.count == 12)
     }
@@ -91,9 +93,100 @@ struct MyInfoListReducerTests {
             await store.send(.itemAppeared(last)).finish()
         }
 
-        #expect(client.requests == [.watchList(.finished, lastId: nil)])
+        #expect(client.requests == [.watchList(.finished, sort: .latest, lastId: nil)])
         #expect(store.state.items.compactMap(\.animeId) == ids)
         #expect(store.state.count == 25)
+    }
+
+    // 3차 기획 E1·E2 (Specs/2026-12-13-3rd-plan-section2.md)
+
+    private func finishedStore(_ client: MockMyInfoClient) -> Store<WatchListReducer> {
+        return Store(
+            initialState: WatchListReducer.State(status: .finished),
+            reducer: WatchListReducer(status: .finished, myInfoClient: client, navigator: navigator)
+        )
+    }
+
+    @Test("E1. 정렬은 다 본 애니에 작품이 있을 때만 보인다. 기본은 '최신 순'이고 선택지는 넷")
+    func sortOptions() {
+        var state = WatchListReducer.State(status: .finished)
+        #expect(state.showsSort == false)
+        state.count = 3
+        #expect(state.showsSort)
+        #expect(state.sort == .latest)
+        var watching = WatchListReducer.State(status: .watching)
+        watching.count = 3
+        #expect(watching.showsSort == false)
+
+        #expect(
+            FinishedSort.allCases.map(\.title) == ["최신 순", "방영일 순", "내 평가 높은 순", "내 평가 낮은 순"])
+    }
+
+    @Test("E1. 정렬 버튼은 메뉴를 여닫고, 바깥을 누르면 닫는다")
+    func sortMenu() async {
+        let store = finishedStore(MockMyInfoClient(animePage([1], count: 1, lastId: 1)))
+
+        await store.send(.sortButtonTapped).finish()
+        #expect(store.state.isSortMenuPresented)
+        await store.send(.sortButtonTapped).finish()
+        #expect(store.state.isSortMenuPresented == false)
+        await store.send(.sortButtonTapped).finish()
+        await store.send(.sortMenuDismissed).finish()
+        #expect(store.state.isSortMenuPresented == false)
+    }
+
+    @Test("E2. 정렬을 바꾸면 목록·커서를 비우고 그 정렬의 첫 쪽을 받는다. 다음 쪽은 받은 커서를 그대로 보낸다")
+    func sortChange() async {
+        let client = MockMyInfoClient(animePage([1, 2], count: 9, lastId: 2, lastValue: "4.5,t"))
+        let store = finishedStore(client)
+        await store.send(.appeared).finish()
+        #expect(await waitUntil { store.state.items.count == 2 })
+        await store.send(.sortButtonTapped).finish()
+
+        let effect = store.send(.sortSelected(.ratingDesc))
+        #expect(store.state.items.isEmpty)
+        #expect(store.state.isSortMenuPresented == false)
+        await effect.finish()
+        #expect(await waitUntil { store.state.items.count == 2 })
+        await store.send(.itemAppeared(.sample(2))).finish()
+        #expect(await waitUntil { client.requests.count == 3 })
+
+        #expect(
+            client.requests == [
+                .watchList(.finished, sort: .latest, lastId: nil),
+                .watchList(.finished, sort: .ratingDesc, lastId: nil),
+                .watchList(.finished, sort: .ratingDesc, lastId: 2, lastValue: "4.5,t"),
+            ])
+    }
+
+    @Test("E2. 끝까지 받은 뒤에도 정렬을 바꾸면 다시 받는다. 같은 정렬을 고르면 메뉴만 닫는다")
+    func sortChangeAfterEnd() async {
+        let client = MockMyInfoClient(animePage([3], count: 1, lastId: nil))
+        let store = finishedStore(client)
+        await store.send(.appeared).finish()
+        #expect(await waitUntil { store.state.isEnd })
+
+        await store.send(.sortButtonTapped).finish()
+        await store.send(.sortSelected(.latest)).finish()
+        #expect(store.state.isSortMenuPresented == false)
+        #expect(client.requests.count == 1)
+
+        await store.send(.sortSelected(.startDate)).finish()
+        #expect(await waitUntil { client.requests.count == 2 })
+        #expect(client.requests.last == .watchList(.finished, sort: .startDate, lastId: nil))
+        #expect(await waitUntil { store.state.items.compactMap(\.animeId) == [3] })
+    }
+
+    @Test("E2. 정렬을 바꾼 뒤 늦게 온 앞 정렬의 페이지는 버린다")
+    func staleSortPage() async {
+        let store = finishedStore(MockMyInfoClient(animePage([], count: 0, lastId: nil)))
+        _ = store.send(.sortSelected(.ratingAsc))
+        let stale = MyPage<MyAnime>(count: 7, items: [.sample(8)], lastId: 8, lastValue: "v")
+
+        await store.send(.pageLoaded(stale, sort: .latest)).finish()
+
+        #expect(store.state.items.isEmpty)
+        #expect(store.state.lastId == nil)
     }
 
     @Test("W8. 실패하면 아무것도 바꾸지 않는다")
