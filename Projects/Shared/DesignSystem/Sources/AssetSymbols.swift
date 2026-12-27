@@ -292,11 +292,23 @@ extension DeveloperToolsSupport.ImageResource {
     /// The "ott-coupangplay" asset catalog image resource.
     nonisolated public static let ottCoupangplay = DeveloperToolsSupport.ImageResource(name: "ott-coupangplay", bundle: resourceBundle)
 
+    /// The "ott-crunchyroll" asset catalog image resource.
+    nonisolated public static let ottCrunchyroll = DeveloperToolsSupport.ImageResource(name: "ott-crunchyroll", bundle: resourceBundle)
+
     /// The "ott-disneyplus" asset catalog image resource.
     nonisolated public static let ottDisneyplus = DeveloperToolsSupport.ImageResource(name: "ott-disneyplus", bundle: resourceBundle)
 
+    /// The "ott-laftel" asset catalog image resource.
+    nonisolated public static let ottLaftel = DeveloperToolsSupport.ImageResource(name: "ott-laftel", bundle: resourceBundle)
+
     /// The "ott-netflix" asset catalog image resource.
     nonisolated public static let ottNetflix = DeveloperToolsSupport.ImageResource(name: "ott-netflix", bundle: resourceBundle)
+
+    /// The "ott-tving" asset catalog image resource.
+    nonisolated public static let ottTving = DeveloperToolsSupport.ImageResource(name: "ott-tving", bundle: resourceBundle)
+
+    /// The "ott-watcha" asset catalog image resource.
+    nonisolated public static let ottWatcha = DeveloperToolsSupport.ImageResource(name: "ott-watcha", bundle: resourceBundle)
 
     /// The "ott-wavve" asset catalog image resource.
     nonisolated public static let ottWavve = DeveloperToolsSupport.ImageResource(name: "ott-wavve", bundle: resourceBundle)
@@ -1402,6 +1414,15 @@ extension AppKit.NSImage {
 #endif
     }
 
+    /// The "ott-crunchyroll" asset catalog image.
+    nonisolated public static var ottCrunchyroll: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottCrunchyroll)
+#else
+        return .init()
+#endif
+    }
+
     /// The "ott-disneyplus" asset catalog image.
     nonisolated public static var ottDisneyplus: AppKit.NSImage {
 #if !targetEnvironment(macCatalyst)
@@ -1411,10 +1432,37 @@ extension AppKit.NSImage {
 #endif
     }
 
+    /// The "ott-laftel" asset catalog image.
+    nonisolated public static var ottLaftel: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottLaftel)
+#else
+        return .init()
+#endif
+    }
+
     /// The "ott-netflix" asset catalog image.
     nonisolated public static var ottNetflix: AppKit.NSImage {
 #if !targetEnvironment(macCatalyst)
         return .init(resource: .ottNetflix)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-tving" asset catalog image.
+    nonisolated public static var ottTving: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottTving)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-watcha" asset catalog image.
+    nonisolated public static var ottWatcha: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottWatcha)
 #else
         return .init()
 #endif
@@ -2157,6 +2205,15 @@ extension UIKit.UIImage {
 #endif
     }
 
+    /// The "ott-crunchyroll" asset catalog image.
+    nonisolated public static var ottCrunchyroll: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottCrunchyroll)
+#else
+        return .init()
+#endif
+    }
+
     /// The "ott-disneyplus" asset catalog image.
     nonisolated public static var ottDisneyplus: UIKit.UIImage {
 #if !os(watchOS)
@@ -2166,10 +2223,37 @@ extension UIKit.UIImage {
 #endif
     }
 
+    /// The "ott-laftel" asset catalog image.
+    nonisolated public static var ottLaftel: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottLaftel)
+#else
+        return .init()
+#endif
+    }
+
     /// The "ott-netflix" asset catalog image.
     nonisolated public static var ottNetflix: UIKit.UIImage {
 #if !os(watchOS)
         return .init(resource: .ottNetflix)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-tving" asset catalog image.
+    nonisolated public static var ottTving: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottTving)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-watcha" asset catalog image.
+    nonisolated public static var ottWatcha: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottWatcha)
 #else
         return .init()
 #endif
@@ -2538,8 +2622,12 @@ enum AssetCatalogIndex {
         "more-vertical",
         "more-vertical-gray",
         "ott-coupangplay",
+        "ott-crunchyroll",
         "ott-disneyplus",
+        "ott-laftel",
         "ott-netflix",
+        "ott-tving",
+        "ott-watcha",
         "ott-wavve",
         "recentKeywordClearX",
         "searchIcons-darkgray",

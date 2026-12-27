@@ -52,8 +52,17 @@ struct ExampleRoot: View {
                                     1, title: "장송의 프리렌 2기",
                                     yearSeasonRanking: .init(year: 2020, season: 4, rank: 2),
                                     socialIndicator: .init(
-                                        phase: phase, metric: metric, count: 1230)))
+                                        phase: phase, metric: metric, count: 1230),
+                                    nextEpisode: 4))
                         }
+                    }
+                    Button("상세: 방영 중·회차 없음") {
+                        open(
+                            .anime(id: 1),
+                            info: .sample(
+                                1, title: "장송의 프리렌 2기",
+                                socialIndicator: .init(
+                                    phase: "RELEASING", metric: "WATCHING", count: 1230)))
                     }
                     Button("상세: 랭킹·지표 없음") {
                         open(.anime(id: 1), info: .sample(1))

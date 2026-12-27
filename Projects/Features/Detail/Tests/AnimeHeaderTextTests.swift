@@ -40,19 +40,22 @@ struct AnimeHeaderTextTests {
     }
 
     @Test(
-        "C4. '방영 중' 표시는 방영 중인 작품을 보는 중으로 집계했을 때만 붙는다 (회차는 서버 값이 없어 넣지 않는다)",
+        "C4. 'N화 방영 중' 표시는 방영 중인 작품을 보는 중으로 집계했고 서버가 회차를 줬을 때만 붙는다",
         arguments: [
-            ("SEASON_START", "WATCHING", true),
-            ("RELEASING", "WATCHING", true),
-            ("RELEASING", "COMPLETED", false),
-            ("NOT_YET_RELEASED", "WANT_TO_WATCH", false),
-            ("FINISHED", "WATCHING", false),
-            ("FINISHED", "COMPLETED", false),
-        ])
-    func airingBadge(phase: String, metric: String, expected: Bool) {
-        let badge = AnimeHeaderText.airingBadge(.init(phase: phase, metric: metric, count: 1230))
+            ("SEASON_START", "WATCHING", 1, "1화 방영 중"),
+            ("RELEASING", "WATCHING", 4, "4화 방영 중"),
+            ("RELEASING", "WATCHING", nil, nil),
+            ("RELEASING", "WATCHING", 0, nil),
+            ("RELEASING", "COMPLETED", 4, nil),
+            ("NOT_YET_RELEASED", "WANT_TO_WATCH", 1, nil),
+            ("FINISHED", "WATCHING", 12, nil),
+            ("FINISHED", "COMPLETED", 12, nil),
+        ] as [(String, String, Int?, String?)])
+    func airingBadge(phase: String, metric: String, nextEpisode: Int?, expected: String?) {
+        let badge = AnimeHeaderText.airingBadge(
+            .init(phase: phase, metric: metric, count: 1230), nextEpisode: nextEpisode)
 
-        #expect(badge == (expected ? "방영 중" : nil))
+        #expect(badge == expected)
     }
 
     @Test("C1. 천 미만은 쉼표 없이, 백만 이상은 쉼표 두 개")
@@ -68,11 +71,11 @@ struct AnimeHeaderTextTests {
     @Test("C3. 지표가 없거나 모르는 시청 상태면 문구도 '방영 중' 표시도 그리지 않는다")
     func noSocial() {
         #expect(AnimeHeaderText.social(nil) == nil)
-        #expect(AnimeHeaderText.airingBadge(nil) == nil)
+        #expect(AnimeHeaderText.airingBadge(nil, nextEpisode: 4) == nil)
         #expect(
             AnimeHeaderText.social(.init(phase: "RELEASING", metric: "DROPPED", count: 99)) == nil)
         #expect(
-            AnimeHeaderText.airingBadge(.init(phase: "RELEASING", metric: "DROPPED", count: 99))
-                == nil)
+            AnimeHeaderText.airingBadge(
+                .init(phase: "RELEASING", metric: "DROPPED", count: 99), nextEpisode: 4) == nil)
     }
 }

@@ -231,6 +231,21 @@ struct LiveDetailClientTests {
         #expect(broken.socialIndicator == nil)
     }
 
+    @Test("AD5. 애니 상세 다음 방영 회차: 있으면 담고, 키가 없거나 null이면 nil")
+    func nextEpisode() async throws {
+        let airing = ClientStub(
+            .json(#"{"code":200,"value":"OK","result":{"animeId":7,"nextEpisode":4}}"#))
+        #expect(try await LiveDetailClient(client: airing.client).animeInfo(id: 7).nextEpisode == 4)
+
+        let null = ClientStub(
+            .json(#"{"code":200,"value":"OK","result":{"animeId":7,"nextEpisode":null}}"#))
+        #expect(try await LiveDetailClient(client: null.client).animeInfo(id: 7).nextEpisode == nil)
+
+        let missing = ClientStub(.json(#"{"code":200,"value":"OK","result":{"animeId":7}}"#))
+        #expect(
+            try await LiveDetailClient(client: missing.client).animeInfo(id: 7).nextEpisode == nil)
+    }
+
     @Test("AD4. 애니 상세 OTT·글로벌 평점: 링크·점수가 있는 것만 서버 순서대로 남기고, 키가 없으면 nil")
     func ottsAndGlobalRatings() async throws {
         let full = ClientStub(

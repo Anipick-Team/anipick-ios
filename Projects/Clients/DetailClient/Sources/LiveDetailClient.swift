@@ -114,7 +114,8 @@ public struct LiveDetailClient: DetailClient {
             airingStatus: dto.airingStatus,
             socialIndicator: Self.socialIndicator(
                 phase: dto.socialPhase, metric: dto.metric, count: dto.count),
-            otts: dto.otts.map(Self.otts), globalRatings: dto.globalRatings.map(Self.globalRatings))
+            otts: dto.otts.map(Self.otts), globalRatings: dto.globalRatings.map(Self.globalRatings),
+            nextEpisode: dto.nextEpisode)
     }
 
     /// 서버는 OTT 8곳을 고정 순서로 모두 보내고, 볼 수 없는 곳은 링크를 null로 둔다
@@ -381,4 +382,5 @@ struct InfoResult: Decodable, Sendable {
     let count: Int?
     let otts: [Ott]?
     let globalRatings: [GlobalRating]?
+    let nextEpisode: Int?
 }

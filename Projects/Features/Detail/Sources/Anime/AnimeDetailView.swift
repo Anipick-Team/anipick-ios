@@ -342,7 +342,9 @@ struct AnimeDetailView: View {
                     emphasized(social, emphasisColor: .anipickPrimary)
                         .textStyle(size: 16, color: .anipickBlack, weight: .medium)
 
-                    if let badge = AnimeHeaderText.airingBadge(info.socialIndicator) {
+                    if let badge = AnimeHeaderText.airingBadge(
+                        info.socialIndicator, nextEpisode: info.nextEpisode)
+                    {
                         GenreTagChip(title: badge)
                     }
                 }
@@ -701,7 +703,7 @@ struct AnimeInfoTab: View {
         }
     }
 
-    /// 로고 자산이 아직 없는 곳은 이름 첫 글자를 원 안에 그린다
+    /// 로고 자산이 없는 곳이 생기면 이름 첫 글자를 원 안에 그린다
     @ViewBuilder
     private func ottLogo(_ row: AnimeExternalInfo.OttRow) -> some View {
         if let logo = Self.ottLogos[row.domainKey] {
@@ -718,8 +720,9 @@ struct AnimeInfoTab: View {
     }
 
     private static let ottLogos: [String: ImageResource] = [
-        "netflix": .ottNetflix, "disneyplus": .ottDisneyplus, "coupangplay": .ottCoupangplay,
-        "wavve": .ottWavve,
+        "netflix": .ottNetflix, "laftel": .ottLaftel, "disneyplus": .ottDisneyplus,
+        "crunchyroll": .ottCrunchyroll, "coupangplay": .ottCoupangplay, "watcha": .ottWatcha,
+        "wavve": .ottWavve, "tving": .ottTving,
     ]
 
     private func horizontalList(@ViewBuilder _ content: () -> some View) -> some View {

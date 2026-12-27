@@ -227,6 +227,8 @@ public struct AnimeInfo: Equatable, Sendable {
     /// 방영 상태 원문 (NOT_YET_RELEASED·RELEASING·FINISHED·CANCELLED·HIATUS). 한글 표기는 status
     public let airingStatus: String?
     public let socialIndicator: SocialIndicator?
+    /// 다음 방영 회차 (서버 `nextEpisode`). 상세 응답에 키가 없거나 null이면 nil
+    public let nextEpisode: Int?
     /// 서버가 키를 보내지 않으면 nil, 보냈는데 링크가 하나도 없으면 빈 배열
     public let otts: [Ott]?
     /// 서버가 키를 보내지 않으면 nil, 보냈는데 점수가 하나도 없으면 빈 배열
@@ -240,7 +242,7 @@ public struct AnimeInfo: Equatable, Sendable {
         genres: [String]?, episode: Int?, airDate: String?, status: String?, age: String?,
         studios: [Studio]?, yearSeasonRanking: YearSeasonRanking? = nil,
         airingStatus: String? = nil, socialIndicator: SocialIndicator? = nil,
-        otts: [Ott]? = nil, globalRatings: [GlobalRating]? = nil
+        otts: [Ott]? = nil, globalRatings: [GlobalRating]? = nil, nextEpisode: Int? = nil
     ) {
         self.animeId = animeId
         self.title = title
@@ -263,6 +265,7 @@ public struct AnimeInfo: Equatable, Sendable {
         self.socialIndicator = socialIndicator
         self.otts = otts
         self.globalRatings = globalRatings
+        self.nextEpisode = nextEpisode
     }
 }
 

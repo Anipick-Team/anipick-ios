@@ -48,15 +48,18 @@ enum AnimeHeaderText {
         }
     }
 
-    /// 소셜 지표 옆 "방영 중" 표시. 방영 중인 작품을 보는 중으로 집계했을 때만 붙인다.
-    /// 기획은 "N화 방영 중"이지만 상세 응답에 방영 회차가 없어 회차를 넣지 않는다
-    static func airingBadge(_ indicator: AnimeInfo.SocialIndicator?) -> String? {
+    /// 소셜 지표 옆 "N화 방영 중" 표시. 방영 중인 작품을 보는 중으로 집계했을 때만 붙인다.
+    /// 회차는 서버 `nextEpisode`를 그대로 쓰고, 값이 없으면 표시 자체를 그리지 않는다
+    static func airingBadge(_ indicator: AnimeInfo.SocialIndicator?, nextEpisode: Int?) -> String? {
         guard let indicator, indicator.metric == "WATCHING" else {
             return nil
         }
         guard indicator.phase == "SEASON_START" || indicator.phase == "RELEASING" else {
             return nil
         }
-        return "방영 중"
+        guard let nextEpisode, nextEpisode > 0 else {
+            return nil
+        }
+        return "\(nextEpisode)화 방영 중"
     }
 }
