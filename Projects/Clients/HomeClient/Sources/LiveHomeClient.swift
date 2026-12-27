@@ -161,8 +161,9 @@ public struct LiveHomeClient: HomeClient {
             Self.query("api/home/animes/trending", [:]) as Endpoint<[TrendingDTO]>)
         return (response.result ?? []).map {
             TrendingAnime(
-                animeId: $0.animeId, title: $0.title, coverImageUrl: $0.coverImageUrl, rank: $0.rank
-            )
+                animeId: $0.animeId, title: $0.title, coverImageUrl: $0.coverImageUrl,
+                rank: $0.rank, genres: $0.genres, status: $0.status, episode: $0.nextEpisode,
+                averageRating: $0.averageRating)
         }
     }
 
@@ -253,9 +254,15 @@ struct AnimeDTO: Decodable, Sendable {
     let animeId: Int?
     let title: String?
     let coverImageUrl: String?
+    let genres: [String]?
+    let status: String?
+    let nextEpisode: Int?
+    let averageRating: Double?
 
     var anime: HomeAnime {
-        return HomeAnime(animeId: animeId, title: title, coverImageUrl: coverImageUrl)
+        return HomeAnime(
+            animeId: animeId, title: title, coverImageUrl: coverImageUrl, genres: genres,
+            status: status, episode: nextEpisode, averageRating: averageRating)
     }
 }
 
@@ -347,6 +354,10 @@ struct TrendingDTO: Decodable, Sendable {
     let title: String?
     let coverImageUrl: String?
     let rank: Int?
+    let genres: [String]?
+    let status: String?
+    let nextEpisode: Int?
+    let averageRating: Double?
 }
 
 /// 레거시 `Review` (홈 최근 리뷰)
