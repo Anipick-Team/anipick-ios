@@ -243,7 +243,8 @@ extension AnimeInfo {
     public static func sample(
         _ id: Int, title: String? = "원피스", isLiked: Bool = false, watchStatus: String? = nil,
         yearSeasonRanking: AnimeInfo.YearSeasonRanking? = nil,
-        socialIndicator: AnimeInfo.SocialIndicator? = nil
+        socialIndicator: AnimeInfo.SocialIndicator? = nil,
+        otts: [AnimeInfo.Ott]? = nil, globalRatings: [AnimeInfo.GlobalRating]? = nil
     )
         -> AnimeInfo
     {
@@ -253,6 +254,7 @@ extension AnimeInfo {
             reviewCount: 12,
             genres: ["액션", "모험"], episode: 24, airDate: "2025년 3분기", status: "방영 중", age: "15세",
             studios: [AnimeInfo.Studio(studioId: 3, name: "MAPPA")],
-            yearSeasonRanking: yearSeasonRanking, socialIndicator: socialIndicator)
+            yearSeasonRanking: yearSeasonRanking, socialIndicator: socialIndicator,
+            otts: otts, globalRatings: globalRatings)
     }
 }

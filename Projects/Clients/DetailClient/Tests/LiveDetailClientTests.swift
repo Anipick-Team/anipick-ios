@@ -231,6 +231,38 @@ struct LiveDetailClientTests {
         #expect(broken.socialIndicator == nil)
     }
 
+    @Test("AD4. 애니 상세 OTT·글로벌 평점: 링크·점수가 있는 것만 서버 순서대로 남기고, 키가 없으면 nil")
+    func ottsAndGlobalRatings() async throws {
+        let full = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"otts":[{"domainKey":"netflix","linkUrl":"https://www.netflix.com/title/1"},{"domainKey":"laftel","linkUrl":null},{"domainKey":"disneyplus","linkUrl":" "},{"domainKey":"tving","linkUrl":"https://www.tving.com/contents/1"}],"globalRatings":[{"sourceKey":"imdb","score":7.8,"maxScore":10.0},{"sourceKey":"myanimelist","score":null,"maxScore":null},{"sourceKey":"anilist","score":8.8,"maxScore":10.0}]}}"#
+            ))
+        let detail = try await LiveDetailClient(client: full.client).animeInfo(id: 7)
+        #expect(
+            detail.otts == [
+                AnimeInfo.Ott(domainKey: "netflix", linkUrl: "https://www.netflix.com/title/1"),
+                AnimeInfo.Ott(domainKey: "tving", linkUrl: "https://www.tving.com/contents/1"),
+            ])
+        #expect(
+            detail.globalRatings == [
+                AnimeInfo.GlobalRating(sourceKey: "imdb", score: 7.8, maxScore: 10),
+                AnimeInfo.GlobalRating(sourceKey: "anilist", score: 8.8, maxScore: 10),
+            ])
+
+        let empty = ClientStub(
+            .json(
+                #"{"code":200,"value":"OK","result":{"animeId":7,"otts":[{"domainKey":"netflix","linkUrl":null}],"globalRatings":[{"sourceKey":"imdb","score":null,"maxScore":null}]}}"#
+            ))
+        let none = try await LiveDetailClient(client: empty.client).animeInfo(id: 7)
+        #expect(none.otts == [])
+        #expect(none.globalRatings == [])
+
+        let old = ClientStub(.json(#"{"code":200,"value":"OK","result":{"animeId":7}}"#))
+        let missing = try await LiveDetailClient(client: old.client).animeInfo(id: 7)
+        #expect(missing.otts == nil)
+        #expect(missing.globalRatings == nil)
+    }
+
     @Test("AD2. 좋아요·시청 상태: 경로·메서드·JSON 본문. HTTP 상태와 무관하게 본문을 읽으면 성공, code를 돌려준다")
     func actions() async throws {
         let stub = ClientStub(.json(#"{"code":128,"value":"EXISTS"}"#))

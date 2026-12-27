@@ -25,13 +25,26 @@ struct ExampleRoot: View {
     private static let phases = [
         ("방영 예정", "NOT_YET_RELEASED", "WANT_TO_WATCH"), ("방영 시작", "SEASON_START", "WATCHING"),
         ("방영 중", "RELEASING", "WATCHING"), ("방영 종료", "FINISHED", "COMPLETED"),
+        ("방영 중·완주가 더 많음", "RELEASING", "COMPLETED"), ("방영 종료·보는 중이 더 많음", "FINISHED", "WATCHING"),
+    ]
+
+    private static let allOtts: [AnimeInfo.Ott] = [
+        "netflix", "laftel", "disneyplus", "crunchyroll", "coupangplay", "watcha", "wavve", "tving",
+    ].map { AnimeInfo.Ott(domainKey: $0, linkUrl: "https://example.com/\($0)") }
+
+    private static let allRatings: [AnimeInfo.GlobalRating] = [
+        .init(sourceKey: "imdb", score: 7.8, maxScore: 10),
+        .init(sourceKey: "myanimelist", score: 8.7, maxScore: 10),
+        .init(sourceKey: "anilist", score: 8.8, maxScore: 10),
+        .init(sourceKey: "ann", score: 7.9, maxScore: 10),
+        .init(sourceKey: "laftel", score: 9.4, maxScore: 10),
     ]
 
     var body: some View {
         NavigationStack(path: $navigator.path) {
             List {
                 Section("애니 상세 (랭킹·소셜 지표)") {
-                    ForEach(Self.phases, id: \.1) { title, phase, metric in
+                    ForEach(Self.phases, id: \.0) { title, phase, metric in
                         Button("상세: \(title)") {
                             open(
                                 .anime(id: 1),
@@ -44,6 +57,25 @@ struct ExampleRoot: View {
                     }
                     Button("상세: 랭킹·지표 없음") {
                         open(.anime(id: 1), info: .sample(1))
+                    }
+                }
+                Section("애니 상세 (OTT·글로벌 평점)") {
+                    Button("상세: OTT 8곳·평점 4곳") {
+                        open(
+                            .anime(id: 1),
+                            info: .sample(
+                                1, title: "진격의 거인 4기", otts: Self.allOtts,
+                                globalRatings: Self.allRatings))
+                    }
+                    Button("상세: OTT 2곳·평점 2곳") {
+                        open(
+                            .anime(id: 1),
+                            info: .sample(
+                                1, title: "진격의 거인 4기", otts: Array(Self.allOtts.prefix(2)),
+                                globalRatings: Array(Self.allRatings.prefix(2))))
+                    }
+                    Button("상세: OTT 없음·평점 없음") {
+                        open(.anime(id: 1), info: .sample(1, otts: [], globalRatings: []))
                     }
                 }
                 Section("목록") {

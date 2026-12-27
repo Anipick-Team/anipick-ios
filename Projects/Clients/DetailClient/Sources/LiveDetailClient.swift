@@ -113,7 +113,32 @@ public struct LiveDetailClient: DetailClient {
             },
             airingStatus: dto.airingStatus,
             socialIndicator: Self.socialIndicator(
-                phase: dto.socialPhase, metric: dto.metric, count: dto.count))
+                phase: dto.socialPhase, metric: dto.metric, count: dto.count),
+            otts: dto.otts.map(Self.otts), globalRatings: dto.globalRatings.map(Self.globalRatings))
+    }
+
+    /// 서버는 OTT 8곳을 고정 순서로 모두 보내고, 볼 수 없는 곳은 링크를 null로 둔다
+    static func otts(_ items: [InfoResult.Ott]) -> [AnimeInfo.Ott] {
+        return items.compactMap { item in
+            guard let key = item.domainKey,
+                let link = item.linkUrl?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !link.isEmpty
+            else {
+                return nil
+            }
+            return AnimeInfo.Ott(domainKey: key, linkUrl: link)
+        }
+    }
+
+    /// 서버는 출처 5곳을 고정 순서로 모두 보내고, 점수가 없는 곳은 score·maxScore를 null로 둔다
+    static func globalRatings(_ items: [InfoResult.GlobalRating]) -> [AnimeInfo.GlobalRating] {
+        return items.compactMap { item in
+            guard let key = item.sourceKey, let score = item.score, let maxScore = item.maxScore
+            else {
+                return nil
+            }
+            return AnimeInfo.GlobalRating(sourceKey: key, score: score, maxScore: maxScore)
+        }
     }
 
     /// 서버는 미노출이면 세 값을 모두 null로 보낸다. 하나라도 비면 미노출로 본다
@@ -322,6 +347,17 @@ struct InfoResult: Decodable, Sendable {
         let rank: Int?
     }
 
+    struct Ott: Decodable, Sendable {
+        let domainKey: String?
+        let linkUrl: String?
+    }
+
+    struct GlobalRating: Decodable, Sendable {
+        let sourceKey: String?
+        let score: Double?
+        let maxScore: Double?
+    }
+
     let animeId: Int
     let title: String?
     let coverImageUrl: String?
@@ -343,4 +379,6 @@ struct InfoResult: Decodable, Sendable {
     let socialPhase: String?
     let metric: String?
     let count: Int?
+    let otts: [Ott]?
+    let globalRatings: [GlobalRating]?
 }

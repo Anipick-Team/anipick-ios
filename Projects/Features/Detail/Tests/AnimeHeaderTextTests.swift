@@ -23,18 +23,36 @@ struct AnimeHeaderTextTests {
     }
 
     @Test(
-        "C1·C2. 방영 단계별 문구. 숫자는 세 자리마다 쉼표",
+        "C1·C2. 문구는 집계한 시청 상태(metric)로 고르고, 보는 중만 방영 시작 주간을 따로 본다. 숫자는 세 자리마다 쉼표",
         arguments: [
-            ("NOT_YET_RELEASED", "1,230명이 보고 싶어 해요"),
-            ("SEASON_START", "1,230명이 보기 시작했어요!"),
-            ("RELEASING", "지금 1,230 명이 보고 있어요"),
-            ("FINISHED", "1,230명이 완주한 애니"),
+            ("NOT_YET_RELEASED", "WANT_TO_WATCH", "1,230명이 보고 싶어 해요"),
+            ("SEASON_START", "WATCHING", "1,230명이 보기 시작했어요!"),
+            ("RELEASING", "WATCHING", "지금 1,230 명이 보고 있어요"),
+            ("RELEASING", "COMPLETED", "1,230명이 완주한 애니"),
+            ("FINISHED", "COMPLETED", "1,230명이 완주한 애니"),
+            ("FINISHED", "WATCHING", "지금 1,230 명이 보고 있어요"),
         ])
-    func social(phase: String, expected: String) {
-        let parts = AnimeHeaderText.social(.init(phase: phase, metric: "WATCHING", count: 1230))
+    func social(phase: String, metric: String, expected: String) {
+        let parts = AnimeHeaderText.social(.init(phase: phase, metric: metric, count: 1230))
 
         #expect(parts?.plain == expected)
         #expect(parts?.emphasis == "1,230")
+    }
+
+    @Test(
+        "C4. '방영 중' 표시는 방영 중인 작품을 보는 중으로 집계했을 때만 붙는다 (회차는 서버 값이 없어 넣지 않는다)",
+        arguments: [
+            ("SEASON_START", "WATCHING", true),
+            ("RELEASING", "WATCHING", true),
+            ("RELEASING", "COMPLETED", false),
+            ("NOT_YET_RELEASED", "WANT_TO_WATCH", false),
+            ("FINISHED", "WATCHING", false),
+            ("FINISHED", "COMPLETED", false),
+        ])
+    func airingBadge(phase: String, metric: String, expected: Bool) {
+        let badge = AnimeHeaderText.airingBadge(.init(phase: phase, metric: metric, count: 1230))
+
+        #expect(badge == (expected ? "방영 중" : nil))
     }
 
     @Test("C1. 천 미만은 쉼표 없이, 백만 이상은 쉼표 두 개")
@@ -47,10 +65,14 @@ struct AnimeHeaderTextTests {
                 .emphasis == "1,234,567")
     }
 
-    @Test("C3. 지표가 없거나 모르는 단계면 그리지 않는다")
+    @Test("C3. 지표가 없거나 모르는 시청 상태면 문구도 '방영 중' 표시도 그리지 않는다")
     func noSocial() {
         #expect(AnimeHeaderText.social(nil) == nil)
+        #expect(AnimeHeaderText.airingBadge(nil) == nil)
         #expect(
-            AnimeHeaderText.social(.init(phase: "HIATUS", metric: "WATCHING", count: 99)) == nil)
+            AnimeHeaderText.social(.init(phase: "RELEASING", metric: "DROPPED", count: 99)) == nil)
+        #expect(
+            AnimeHeaderText.airingBadge(.init(phase: "RELEASING", metric: "DROPPED", count: 99))
+                == nil)
     }
 }

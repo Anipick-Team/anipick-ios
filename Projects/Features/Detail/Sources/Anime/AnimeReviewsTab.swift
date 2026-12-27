@@ -11,9 +11,20 @@ struct AnimeReviewsTab: View {
     @State private var collapsedHeight: CGFloat = 0
     @State private var fullHeight: CGFloat = 0
 
+    private var ratingCards: [AnimeExternalInfo.RatingCard] {
+        return AnimeExternalInfo.ratingCards(state.info?.globalRatings)
+    }
+
+    /// 글로벌 평점 영역이 차지하는 높이 (제목 20 + 간격 8 + 카드 67 + 아래 여백 24). 정렬 메뉴 위치 계산에 쓴다
+    private static let globalRatingsHeight: CGFloat = 119
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 0) {
+                if !ratingCards.isEmpty {
+                    globalRatings(ratingCards)
+                }
+
                 if state.myReviewContent.isEmpty {
                     ratingBox()
                 } else {
@@ -63,7 +74,11 @@ struct AnimeReviewsTab: View {
             if state.isSortMenuPresented {
                 ReviewSortMenu { send(.sortSelected($0)) }
                     // 리뷰가 없을 때는 "상세 리뷰 남기기" 버튼만큼 목록이 내려간다
-                    .padding(.top, state.myReviewContent.isEmpty ? 422 : 400)
+                    .padding(
+                        .top,
+                        (state.myReviewContent.isEmpty ? 422 : 400)
+                            + (ratingCards.isEmpty ? 0 : Self.globalRatingsHeight)
+                    )
                     .padding(.trailing, 0)
             }
         }
@@ -74,6 +89,46 @@ struct AnimeReviewsTab: View {
         .onDisappear {
             send(.reviewTabDisappeared)
         }
+    }
+
+    // MARK: - 글로벌 평점 (3차 기획 Section 2)
+
+    private func globalRatings(_ cards: [AnimeExternalInfo.RatingCard]) -> some View {
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("글로벌 평점")
+                .textStyle(size: 16, color: .anipickBlack, weight: .bold)
+                .frame(height: 20)
+
+            HStack(spacing: 9) {
+                ForEach(cards, id: \.sourceKey) { card in
+                    VStack(spacing: 8) {
+                        Text(card.title)
+                            .textStyle(size: 12, color: .anipickBlack, weight: .medium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+
+                        HStack(alignment: .center, spacing: 4) {
+                            Image(.fillPickStar)
+                                .resizable()
+                                .frame(width: 16, height: 14)
+
+                            Text(card.score)
+                                .textStyle(size: 13, color: .anipickBlack)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 67)
+                    .background(Color.gray7)
+                    .cornerRadius(8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(card.title) 평점 \(card.score)")
+                }
+            }
+        }
+        .padding(.bottom, 24)
     }
 
     // MARK: - 내 별점·내 리뷰

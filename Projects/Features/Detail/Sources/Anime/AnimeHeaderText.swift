@@ -25,24 +25,38 @@ enum AnimeHeaderText {
             trailing: "위")
     }
 
-    /// 방영 단계별 문구 (Figma 41000_애니 상세). 모르는 단계면 그리지 않는다. 5 미만 숨김은 서버가 판정한다
+    /// 집계한 시청 상태(metric)별 문구 (Figma 41000_애니 상세). 보는 중만 방영 시작 주간(SEASON_START)을 따로 본다.
+    /// 모르는 시청 상태면 그리지 않는다. 5 미만 숨김은 서버가 판정한다
     static func social(_ indicator: AnimeInfo.SocialIndicator?) -> Parts? {
         guard let indicator else {
             return nil
         }
         let count = indicator.count.formatted(
             .number.grouping(.automatic).locale(Locale(identifier: "en_US")))
-        switch indicator.phase {
-        case "NOT_YET_RELEASED":
+        switch indicator.metric {
+        case "WANT_TO_WATCH":
             return Parts(leading: "", emphasis: count, trailing: "명이 보고 싶어 해요")
-        case "SEASON_START":
-            return Parts(leading: "", emphasis: count, trailing: "명이 보기 시작했어요!")
-        case "RELEASING":
-            return Parts(leading: "지금 ", emphasis: count, trailing: " 명이 보고 있어요")
-        case "FINISHED":
+        case "COMPLETED":
             return Parts(leading: "", emphasis: count, trailing: "명이 완주한 애니")
+        case "WATCHING":
+            if indicator.phase == "SEASON_START" {
+                return Parts(leading: "", emphasis: count, trailing: "명이 보기 시작했어요!")
+            }
+            return Parts(leading: "지금 ", emphasis: count, trailing: " 명이 보고 있어요")
         default:
             return nil
         }
+    }
+
+    /// 소셜 지표 옆 "방영 중" 표시. 방영 중인 작품을 보는 중으로 집계했을 때만 붙인다.
+    /// 기획은 "N화 방영 중"이지만 상세 응답에 방영 회차가 없어 회차를 넣지 않는다
+    static func airingBadge(_ indicator: AnimeInfo.SocialIndicator?) -> String? {
+        guard let indicator, indicator.metric == "WATCHING" else {
+            return nil
+        }
+        guard indicator.phase == "SEASON_START" || indicator.phase == "RELEASING" else {
+            return nil
+        }
+        return "방영 중"
     }
 }

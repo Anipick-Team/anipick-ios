@@ -289,6 +289,18 @@ extension DeveloperToolsSupport.ImageResource {
     /// The "more-vertical-gray" asset catalog image resource.
     nonisolated public static let moreVerticalGray = DeveloperToolsSupport.ImageResource(name: "more-vertical-gray", bundle: resourceBundle)
 
+    /// The "ott-coupangplay" asset catalog image resource.
+    nonisolated public static let ottCoupangplay = DeveloperToolsSupport.ImageResource(name: "ott-coupangplay", bundle: resourceBundle)
+
+    /// The "ott-disneyplus" asset catalog image resource.
+    nonisolated public static let ottDisneyplus = DeveloperToolsSupport.ImageResource(name: "ott-disneyplus", bundle: resourceBundle)
+
+    /// The "ott-netflix" asset catalog image resource.
+    nonisolated public static let ottNetflix = DeveloperToolsSupport.ImageResource(name: "ott-netflix", bundle: resourceBundle)
+
+    /// The "ott-wavve" asset catalog image resource.
+    nonisolated public static let ottWavve = DeveloperToolsSupport.ImageResource(name: "ott-wavve", bundle: resourceBundle)
+
     /// The "recentKeywordClearX" asset catalog image resource.
     nonisolated public static let recentKeywordClearX = DeveloperToolsSupport.ImageResource(name: "recentKeywordClearX", bundle: resourceBundle)
 
@@ -1381,6 +1393,42 @@ extension AppKit.NSImage {
 #endif
     }
 
+    /// The "ott-coupangplay" asset catalog image.
+    nonisolated public static var ottCoupangplay: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottCoupangplay)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-disneyplus" asset catalog image.
+    nonisolated public static var ottDisneyplus: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottDisneyplus)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-netflix" asset catalog image.
+    nonisolated public static var ottNetflix: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottNetflix)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-wavve" asset catalog image.
+    nonisolated public static var ottWavve: AppKit.NSImage {
+#if !targetEnvironment(macCatalyst)
+        return .init(resource: .ottWavve)
+#else
+        return .init()
+#endif
+    }
+
     /// The "recentKeywordClearX" asset catalog image.
     nonisolated public static var recentKeywordClearX: AppKit.NSImage {
 #if !targetEnvironment(macCatalyst)
@@ -2100,6 +2148,42 @@ extension UIKit.UIImage {
 #endif
     }
 
+    /// The "ott-coupangplay" asset catalog image.
+    nonisolated public static var ottCoupangplay: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottCoupangplay)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-disneyplus" asset catalog image.
+    nonisolated public static var ottDisneyplus: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottDisneyplus)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-netflix" asset catalog image.
+    nonisolated public static var ottNetflix: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottNetflix)
+#else
+        return .init()
+#endif
+    }
+
+    /// The "ott-wavve" asset catalog image.
+    nonisolated public static var ottWavve: UIKit.UIImage {
+#if !os(watchOS)
+        return .init(resource: .ottWavve)
+#else
+        return .init()
+#endif
+    }
+
     /// The "recentKeywordClearX" asset catalog image.
     nonisolated public static var recentKeywordClearX: UIKit.UIImage {
 #if !os(watchOS)
@@ -2453,6 +2537,10 @@ enum AssetCatalogIndex {
         "more-horizontal",
         "more-vertical",
         "more-vertical-gray",
+        "ott-coupangplay",
+        "ott-disneyplus",
+        "ott-netflix",
+        "ott-wavve",
         "recentKeywordClearX",
         "searchIcons-darkgray",
         "searchIcons-gray",

@@ -179,6 +179,33 @@ public struct AnimeInfo: Equatable, Sendable {
         }
     }
 
+    /// 시청 가능한 OTT 한 곳. 서버가 링크 없이 보낸 곳은 목록에 넣지 않는다
+    public struct Ott: Hashable, Sendable {
+        /// netflix·laftel·disneyplus·crunchyroll·coupangplay·watcha·wavve·tving
+        public let domainKey: String
+        public let linkUrl: String
+
+        public init(domainKey: String, linkUrl: String) {
+            self.domainKey = domainKey
+            self.linkUrl = linkUrl
+        }
+    }
+
+    /// 외부 사이트 평점 하나. 서버가 점수 없이 보낸 곳은 목록에 넣지 않는다
+    public struct GlobalRating: Hashable, Sendable {
+        /// imdb·myanimelist·anilist·ann·laftel
+        public let sourceKey: String
+        public let score: Double
+        /// 서버가 10점 만점으로 환산해 보낸다
+        public let maxScore: Double
+
+        public init(sourceKey: String, score: Double, maxScore: Double) {
+            self.sourceKey = sourceKey
+            self.score = score
+            self.maxScore = maxScore
+        }
+    }
+
     public let animeId: Int
     public let title: String?
     public let coverImageUrl: String?
@@ -200,6 +227,10 @@ public struct AnimeInfo: Equatable, Sendable {
     /// 방영 상태 원문 (NOT_YET_RELEASED·RELEASING·FINISHED·CANCELLED·HIATUS). 한글 표기는 status
     public let airingStatus: String?
     public let socialIndicator: SocialIndicator?
+    /// 서버가 키를 보내지 않으면 nil, 보냈는데 링크가 하나도 없으면 빈 배열
+    public let otts: [Ott]?
+    /// 서버가 키를 보내지 않으면 nil, 보냈는데 점수가 하나도 없으면 빈 배열
+    public let globalRatings: [GlobalRating]?
 
     public init(
         animeId: Int, title: String?, coverImageUrl: String?, bannerImageUrl: String?,
@@ -208,7 +239,8 @@ public struct AnimeInfo: Equatable, Sendable {
         reviewCount: Int?,
         genres: [String]?, episode: Int?, airDate: String?, status: String?, age: String?,
         studios: [Studio]?, yearSeasonRanking: YearSeasonRanking? = nil,
-        airingStatus: String? = nil, socialIndicator: SocialIndicator? = nil
+        airingStatus: String? = nil, socialIndicator: SocialIndicator? = nil,
+        otts: [Ott]? = nil, globalRatings: [GlobalRating]? = nil
     ) {
         self.animeId = animeId
         self.title = title
@@ -229,6 +261,8 @@ public struct AnimeInfo: Equatable, Sendable {
         self.yearSeasonRanking = yearSeasonRanking
         self.airingStatus = airingStatus
         self.socialIndicator = socialIndicator
+        self.otts = otts
+        self.globalRatings = globalRatings
     }
 }
 

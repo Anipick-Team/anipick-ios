@@ -338,9 +338,15 @@ struct AnimeDetailView: View {
             .frame(maxWidth: .infinity)
 
             if let social = AnimeHeaderText.social(info.socialIndicator) {
-                emphasized(social, emphasisColor: .anipickPrimary)
-                    .textStyle(size: 16, color: .anipickBlack, weight: .medium)
-                    .padding(.top, 16)
+                HStack(alignment: .center, spacing: 12) {
+                    emphasized(social, emphasisColor: .anipickPrimary)
+                        .textStyle(size: 16, color: .anipickBlack, weight: .medium)
+
+                    if let badge = AnimeHeaderText.airingBadge(info.socialIndicator) {
+                        GenreTagChip(title: badge)
+                    }
+                }
+                .padding(.top, 16)
             }
 
             Spacer().frame(height: 23)
@@ -493,6 +499,7 @@ struct AnimeInfoTab: View {
     @State private var lineLimit: Int? = 3
     @State private var collapsedHeight: CGFloat = 0
     @State private var fullHeight: CGFloat = 0
+    @Environment(\.openURL) private var openURL
 
     private enum Row: String, CaseIterable {
         case type = "타입"
@@ -557,6 +564,8 @@ struct AnimeInfoTab: View {
 
             Spacer().frame(height: 60)
 
+            ottSection()
+
             sectionButton("캐릭터/성우진") {
                 send(.castHeaderTapped)
             }
@@ -603,6 +612,115 @@ struct AnimeInfoTab: View {
         }
         .background(Color.white)
     }
+
+    // MARK: - 시청 가능한 OTT (3차 기획 Section 2)
+
+    @ViewBuilder
+    private func ottSection() -> some View {
+        switch AnimeExternalInfo.ottSection(info.otts) {
+        case .hidden:
+            EmptyView()
+        case .empty:
+            VStack(alignment: .leading, spacing: 0) {
+                ottHeader()
+
+                Text("시청 가능한 OTT가 없어요")
+                    .textStyle(size: 12, color: .gray8)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 24)
+                    .background(.gray5)
+                    .cornerRadius(4)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 24)
+            }
+            .padding(.bottom, 48)
+        case .rows(let rows):
+            VStack(alignment: .leading, spacing: 0) {
+                ottHeader()
+                    .padding(.bottom, 16)
+
+                VStack(spacing: 10) {
+                    ForEach(rows, id: \.domainKey) { row in
+                        ottRow(row)
+                    }
+                }
+
+                Text(AnimeExternalInfo.ottNotice)
+                    .textStyle(size: 10, color: .gray6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
+            }
+            .padding(.bottom, 48)
+        }
+    }
+
+    private func ottHeader() -> some View {
+        return HStack(alignment: .center, spacing: 0) {
+            Text("시청 가능한 OTT")
+                .textStyle(size: 18, color: .anipickBlack, weight: .black)
+
+            Spacer()
+
+            if let url = AnimeExternalInfo.ottReportURL {
+                Button {
+                    openURL(url)
+                } label: {
+                    Text("오류 제보하기 >")
+                        .textStyle(size: 10, color: .gray6)
+                        .underline(true, color: .gray6)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("OTT 정보 오류 제보하기")
+            }
+        }
+    }
+
+    private func ottRow(_ row: AnimeExternalInfo.OttRow) -> some View {
+        return HStack(alignment: .center, spacing: 12) {
+            ottLogo(row)
+                .frame(width: 30, height: 30)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+
+            Text(row.name)
+                .textStyle(size: 15, color: .anipickBlack)
+
+            Spacer()
+
+            Button {
+                openURL(row.url)
+            } label: {
+                Text("보러가기")
+                    .textStyle(size: 12, color: .white, weight: .medium)
+                    .frame(width: 67, height: 28)
+                    .background(Color.anipickBlack)
+                    .cornerRadius(4)
+            }
+            .accessibilityLabel("\(row.name)에서 보러가기")
+        }
+    }
+
+    /// 로고 자산이 아직 없는 곳은 이름 첫 글자를 원 안에 그린다
+    @ViewBuilder
+    private func ottLogo(_ row: AnimeExternalInfo.OttRow) -> some View {
+        if let logo = Self.ottLogos[row.domainKey] {
+            Image(logo)
+                .resizable()
+                .scaledToFill()
+        } else {
+            Circle()
+                .fill(Color.gray5)
+                .overlay(
+                    Text(String(row.name.prefix(1)))
+                        .textStyle(size: 13, color: .gray8, weight: .bold))
+        }
+    }
+
+    private static let ottLogos: [String: ImageResource] = [
+        "netflix": .ottNetflix, "disneyplus": .ottDisneyplus, "coupangplay": .ottCoupangplay,
+        "wavve": .ottWavve,
+    ]
 
     private func horizontalList(@ViewBuilder _ content: () -> some View) -> some View {
         return ScrollView(.horizontal, showsIndicators: false) {
