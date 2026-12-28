@@ -22,7 +22,9 @@ struct AnimeExternalInfoTests {
                 .init(sourceKey: "imdb", title: "IMDB", score: "7.8/10"),
                 .init(sourceKey: "myanimelist", title: "MyAnimeList", score: "8.7/10"),
                 .init(sourceKey: "anilist", title: "AniList", score: "8.8/10"),
-                .init(sourceKey: "ann", title: "ANN", score: "7.9/10"),
+                .init(
+                    sourceKey: "ann", title: "ANN", score: "7.9/10",
+                    subtitle: "(Anime News Network)"),
                 .init(sourceKey: "laftel", title: "라프텔", score: "9.1/10"),
             ])
     }

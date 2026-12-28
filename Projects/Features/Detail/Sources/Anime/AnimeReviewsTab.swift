@@ -15,8 +15,8 @@ struct AnimeReviewsTab: View {
         return AnimeExternalInfo.ratingCards(state.info?.globalRatings)
     }
 
-    /// 글로벌 평점 영역이 차지하는 높이 (제목 20 + 간격 8 + 카드 67 + 아래 여백 24). 정렬 메뉴 위치 계산에 쓴다
-    private static let globalRatingsHeight: CGFloat = 119
+    /// 글로벌 평점 영역이 차지하는 높이 (제목 28 + 간격 12 + 카드 88 + 아래 여백 20). 정렬 메뉴 위치 계산에 쓴다
+    private static let globalRatingsHeight: CGFloat = 148
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -93,42 +93,63 @@ struct AnimeReviewsTab: View {
 
     // MARK: - 글로벌 평점 (3차 기획 Section 2)
 
+    /// 가로로 넘기는 카드 줄 (Figma `41000_애니 상세-리뷰` 4893:39523 — 카드 128×88, 간격 8)
     private func globalRatings(_ cards: [AnimeExternalInfo.RatingCard]) -> some View {
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 12) {
             Text("글로벌 평점")
-                .textStyle(size: 16, color: .anipickBlack, weight: .bold)
-                .frame(height: 20)
+                .textStyle(size: 20, color: .anipickBlack, weight: .bold)
+                .frame(height: 28)
 
-            HStack(spacing: 9) {
-                ForEach(cards, id: \.sourceKey) { card in
-                    VStack(spacing: 8) {
-                        Text(card.title)
-                            .textStyle(size: 12, color: .anipickBlack, weight: .medium)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-
-                        HStack(alignment: .center, spacing: 4) {
-                            Image(.fillPickStar)
-                                .resizable()
-                                .frame(width: 16, height: 14)
-
-                            Text(card.score)
-                                .textStyle(size: 13, color: .anipickBlack)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(cards, id: \.sourceKey) { card in
+                        ratingCard(card)
                     }
-                    .padding(.horizontal, 4)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 67)
-                    .background(Color.gray7)
-                    .cornerRadius(8)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(card.title) 평점 \(card.score)")
                 }
+                .padding(.horizontal, 20)
+            }
+            // 탭 본문의 좌우 여백(20) 밖까지 넘겨 화면 끝에서 잘리게 한다
+            .padding(.horizontal, -20)
+        }
+        .padding(.bottom, 20)
+    }
+
+    private func ratingCard(_ card: AnimeExternalInfo.RatingCard) -> some View {
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(card.title)
+                .textStyle(size: 16, color: .anipickBlack, weight: .bold)
+                .lineLimit(1)
+
+            if let subtitle = card.subtitle {
+                Text(subtitle)
+                    .textStyle(size: 11, color: .anipickBlack, weight: .medium)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(alignment: .center, spacing: 5) {
+                Image(.fillPickStar)
+                    .resizable()
+                    .frame(width: 12, height: 12)
+
+                Text(card.score)
+                    .textStyle(size: 14, color: .point, weight: .medium)
+                    .lineLimit(1)
             }
         }
-        .padding(.bottom, 24)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(11)
+        .frame(minWidth: 128, alignment: .leading)
+        .frame(height: 88)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.gray6, lineWidth: 1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(card.title) 평점 \(card.score)")
     }
 
     // MARK: - 내 별점·내 리뷰

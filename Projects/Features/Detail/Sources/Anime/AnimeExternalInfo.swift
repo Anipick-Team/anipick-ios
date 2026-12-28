@@ -8,6 +8,8 @@ enum AnimeExternalInfo {
         let title: String
         /// "7.8/10"
         let score: String
+        /// 이름 아래 작은 글씨 (ANN의 "(Anime News Network)")
+        var subtitle: String?
     }
 
     struct OttRow: Equatable {
@@ -29,6 +31,8 @@ enum AnimeExternalInfo {
         ("laftel", "라프텔"),
     ]
 
+    private static let ratingSubtitles = ["ann": "(Anime News Network)"]
+
     private static let ottNames = [
         "netflix": "넷플릭스", "laftel": "라프텔", "disneyplus": "디즈니 +", "crunchyroll": "크런치롤",
         "coupangplay": "쿠팡플레이", "watcha": "왓챠", "wavve": "웨이브", "tving": "티빙",
@@ -44,7 +48,8 @@ enum AnimeExternalInfo {
             }
             let score = String(format: "%.1f", rating.score)
             return RatingCard(
-                sourceKey: key, title: title, score: "\(score)/\(maxScoreText(rating.maxScore))")
+                sourceKey: key, title: title, score: "\(score)/\(maxScoreText(rating.maxScore))",
+                subtitle: ratingSubtitles[key])
         }
     }
 
