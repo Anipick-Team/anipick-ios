@@ -23,9 +23,10 @@ enum AnimeExternalInfo {
         case rows([OttRow])
     }
 
-    /// 기획이 정한 출처와 순서. 서버가 함께 보내는 라프텔 평점은 기획에 없어 그리지 않는다
+    /// 시안(Figma `41000_애니 상세-리뷰` 4895:72390)이 정한 출처와 순서
     private static let ratingSources = [
         ("imdb", "IMDB"), ("myanimelist", "MyAnimeList"), ("anilist", "AniList"), ("ann", "ANN"),
+        ("laftel", "라프텔"),
     ]
 
     private static let ottNames = [

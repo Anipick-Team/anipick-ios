@@ -7,9 +7,10 @@ import Testing
 /// 3차 기획 Section 2의 글로벌 평점(F)·시청 가능한 OTT(G)
 @Suite("상세 글로벌 평점·OTT 표시 값")
 struct AnimeExternalInfoTests {
-    @Test("F1. 글로벌 평점은 기획의 네 곳을 IMDB·MyAnimeList·AniList·ANN 순으로, 점수는 소수 한 자리/만점")
+    @Test("F1. 글로벌 평점은 시안의 다섯 곳을 IMDB·MyAnimeList·AniList·ANN·라프텔 순으로, 점수는 소수 한 자리/만점")
     func ratingCards() {
         let cards = AnimeExternalInfo.ratingCards([
+            .init(sourceKey: "laftel", score: 9.1, maxScore: 10),
             .init(sourceKey: "ann", score: 7.9, maxScore: 10),
             .init(sourceKey: "imdb", score: 7.8, maxScore: 10),
             .init(sourceKey: "anilist", score: 8.8, maxScore: 10),
@@ -22,6 +23,7 @@ struct AnimeExternalInfoTests {
                 .init(sourceKey: "myanimelist", title: "MyAnimeList", score: "8.7/10"),
                 .init(sourceKey: "anilist", title: "AniList", score: "8.8/10"),
                 .init(sourceKey: "ann", title: "ANN", score: "7.9/10"),
+                .init(sourceKey: "laftel", title: "라프텔", score: "9.1/10"),
             ])
     }
 
@@ -35,13 +37,17 @@ struct AnimeExternalInfoTests {
                 .first?.score == "4.3/5.5")
     }
 
-    @Test("F3. 기획에 없는 출처와 모르는 출처는 그리지 않고, 값이 없으면 빈 목록이다")
+    @Test("F3. 모르는 출처는 그리지 않고, 값이 없으면 빈 목록이다")
     func ratingUnknownSources() {
         #expect(
             AnimeExternalInfo.ratingCards([
-                .init(sourceKey: "laftel", score: 9.1, maxScore: 10),
-                .init(sourceKey: "rottentomatoes", score: 9.1, maxScore: 10),
+                .init(sourceKey: "rottentomatoes", score: 9.1, maxScore: 10)
             ]).isEmpty)
+
+        // 2차 업데이트 QA: 라프텔 평점만 와도 카드를 그린다
+        #expect(
+            AnimeExternalInfo.ratingCards([.init(sourceKey: "laftel", score: 9.1, maxScore: 10)])
+                == [.init(sourceKey: "laftel", title: "라프텔", score: "9.1/10")])
         #expect(AnimeExternalInfo.ratingCards(nil).isEmpty)
         #expect(AnimeExternalInfo.ratingCards([]).isEmpty)
     }
