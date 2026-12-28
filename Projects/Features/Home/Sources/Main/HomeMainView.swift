@@ -92,7 +92,7 @@ struct HomeMainView: View {
 
                     sectionView(
                         title: highlightedTitle("\(state.seasonYear)년도 \(state.season)분기", " 방영예정"),
-                        items: state.upcoming
+                        items: state.upcoming, hides: [.status, .rating]
                     ) {
                         store.send(.upcomingTapped)
                     }
@@ -110,7 +110,10 @@ struct HomeMainView: View {
                             .accessibilityLabel("아직 찾아본 애니가 없어요. 다양한 애니를 탐색해 보세요!")
                     }
 
-                    sectionView(title: Text(verbatim: "공개 예정"), items: state.comingSoon) {
+                    sectionView(
+                        title: Text(verbatim: "공개 예정"), items: state.comingSoon,
+                        hides: [.status, .rating]
+                    ) {
                         store.send(.comingSoonTapped)
                     }
                 }
@@ -182,9 +185,10 @@ struct HomeMainView: View {
         )
     }
 
-    private func sectionView(title: Text, items: [HomeAnime], action: @escaping () -> Void)
-        -> some View
-    {
+    private func sectionView(
+        title: Text, items: [HomeAnime], hides: HomeAnimeCard.HiddenInfo = [],
+        action: @escaping () -> Void
+    ) -> some View {
         return VStack(alignment: .leading, spacing: 0) {
             sectionHeader(title: title, action: action)
                 .padding(.bottom, 16)
@@ -192,7 +196,7 @@ struct HomeMainView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(items, id: \.self) { item in
-                        cell(item)
+                        cell(item, hides: hides)
                             .padding(.trailing, 12)
                     }
                 }
@@ -201,12 +205,13 @@ struct HomeMainView: View {
         }
     }
 
-    private func cell(_ anime: HomeAnime) -> some View {
+    private func cell(_ anime: HomeAnime, hides: HomeAnimeCard.HiddenInfo = []) -> some View {
         return Button {
             store.send(.animeTapped(animeId: anime.animeId))
         } label: {
             HomeAnimeCard(
-                imageUrl: anime.coverImageUrl, title: anime.title, info: HomeAnimeCardInfo(anime))
+                imageUrl: anime.coverImageUrl, title: anime.title, info: HomeAnimeCardInfo(anime),
+                hides: hides)
         }
     }
 
@@ -244,7 +249,7 @@ struct HomeMainView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(state.weekdayAnimes, id: \.self) { item in
-                        cell(item)
+                        cell(item, hides: .rating)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -383,10 +388,19 @@ struct InstagramBanner: View {
 /// 홈 가로 목록의 작품 카드 (레거시 `HomeAnimeCard`). 순위가 있으면 왼쪽 위에 표시.
 /// 제목 아래에 장르·방영 상태·애니픽 평점 (Figma `홈_21000` 4923:48383)
 struct HomeAnimeCard: View {
+    /// 섹션에 따라 감추는 줄 (2차 업데이트 QA: 방영 전 작품 섹션은 상태·별점, 요일별 신작은 별점을 뺀다)
+    struct HiddenInfo: OptionSet {
+        let rawValue: Int
+
+        static let status = HiddenInfo(rawValue: 1 << 0)
+        static let rating = HiddenInfo(rawValue: 1 << 1)
+    }
+
     let imageUrl: String?
     let title: String?
     let info: HomeAnimeCardInfo
     var rank: Int?
+    var hides: HiddenInfo = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -410,7 +424,8 @@ struct HomeAnimeCard: View {
                 .lineSpacing(3)  // 줄 높이 140%(22.4pt)에 맞춘 근사값
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-                .frame(width: 128, height: 45, alignment: .topLeading)
+                // 높이를 고정하지 않는다 — 한 줄 제목일 때 장르와의 사이가 비지 않게 (2차 업데이트 QA)
+                .frame(width: 128, alignment: .topLeading)
 
             infoBlock()
         }
@@ -424,19 +439,21 @@ struct HomeAnimeCard: View {
                     .lineLimit(1)
             }
 
-            if let label = info.statusLabel {
+            if !hides.contains(.status), let label = info.statusLabel {
                 statusText(label)
                     .textStyle(size: 12, color: .anipickBlack)
                     .lineLimit(1)
             }
 
-            HStack(spacing: 2) {
-                Image(.fillPickStar)
-                    .resizable()
-                    .frame(width: 24, height: 24)
+            if !hides.contains(.rating) {
+                HStack(spacing: 2) {
+                    Image(.fillPickStar)
+                        .resizable()
+                        .frame(width: 24, height: 24)
 
-                Text(info.ratingText)
-                    .textStyle(size: 14, color: .point)
+                    Text(info.ratingText)
+                        .textStyle(size: 14, color: .point)
+                }
             }
         }
         .frame(width: 128, alignment: .leading)

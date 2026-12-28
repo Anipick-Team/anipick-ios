@@ -111,6 +111,8 @@ struct MyInfoMainReducerTests {
                     .push(DetailRoute.voiceActor(id: 4)),
                 ])
         #expect(openedURLs.withLock { $0 } == [MyInfoMainReducer.feedbackURL])
+        #expect(
+            MyInfoMainReducer.feedbackURL.absoluteString == "https://forms.gle/7L2zFYZ8pojkWTL29")
     }
 
     @Test(

@@ -8,6 +8,8 @@ enum AnimeExternalInfo {
         let title: String
         /// "7.8/10"
         let score: String
+        /// 이름 아래 작은 글씨 (ANN의 "(Anime News Network)")
+        var subtitle: String?
     }
 
     struct OttRow: Equatable {
@@ -23,10 +25,13 @@ enum AnimeExternalInfo {
         case rows([OttRow])
     }
 
-    /// 기획이 정한 출처와 순서. 서버가 함께 보내는 라프텔 평점은 기획에 없어 그리지 않는다
+    /// 시안(Figma `41000_애니 상세-리뷰` 4895:72390)이 정한 출처와 순서
     private static let ratingSources = [
         ("imdb", "IMDB"), ("myanimelist", "MyAnimeList"), ("anilist", "AniList"), ("ann", "ANN"),
+        ("laftel", "라프텔"),
     ]
+
+    private static let ratingSubtitles = ["ann": "(Anime News Network)"]
 
     private static let ottNames = [
         "netflix": "넷플릭스", "laftel": "라프텔", "disneyplus": "디즈니 +", "crunchyroll": "크런치롤",
@@ -43,7 +48,8 @@ enum AnimeExternalInfo {
             }
             let score = String(format: "%.1f", rating.score)
             return RatingCard(
-                sourceKey: key, title: title, score: "\(score)/\(maxScoreText(rating.maxScore))")
+                sourceKey: key, title: title, score: "\(score)/\(maxScoreText(rating.maxScore))",
+                subtitle: ratingSubtitles[key])
         }
     }
 

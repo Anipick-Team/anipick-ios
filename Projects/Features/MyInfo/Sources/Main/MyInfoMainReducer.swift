@@ -9,10 +9,8 @@ import UIKit
 
 /// 마이페이지 메인(하단 "마이" 탭). 동작 목록: notes/2026-10-29-R-myinfo-04-main.md (MM1~MM12)
 struct MyInfoMainReducer: Reducer {
-    static let feedbackURL = URL(
-        string:
-            "https://docs.google.com/forms/d/e/1FAIpQLSdV4UANNQuVanRQ99JLJ1PU9ElXMN2iKx9gPaBXAb0QkVreDg/viewform"
-    )!
+    /// 2차 업데이트 뒤 새로 받는 사용 경험 설문
+    static let feedbackURL = URL(string: "https://forms.gle/7L2zFYZ8pojkWTL29")!
 
     let myInfoClient: any MyInfoClient
     let navigator: any Navigator
